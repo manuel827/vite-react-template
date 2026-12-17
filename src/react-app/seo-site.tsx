@@ -506,12 +506,6 @@ function Header() {
 					<span className="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span>
 					<span className="seo-free-badge">100% grátis</span>
 				</Link>
-				<nav aria-label="Navegação principal">
-					<Link to="/hoje">Palpites de hoje</Link>
-					<Link to="/amanha">Amanhã</Link>
-					<Link to="/resultados">Resultados</Link>
-					<a className="seo-admin-link" href="/admin">Admin</a>
-				</nav>
 			</header>
 			<AdSpace />
 		</>
@@ -520,20 +514,17 @@ function Header() {
 
 export function AdSpace() {
 	return (
-		<aside className="seo-ad" aria-label="Espaço publicitário">
-			<span className="seo-ad-icon" aria-hidden="true">A</span>
-			<span className="seo-ad-copy"><strong>Publicidade</strong><small>Espaço reservado para anúncios</small></span>
-			<span className="seo-ad-label">Anúncio</span>
-		</aside>
+		<aside className="seo-ad" aria-label="Espaço publicitário" />
 	);
 }
 
-function BottomNav({ todayCount, tomorrowCount }: { todayCount: number; tomorrowCount: number }) {
+function BottomNav({ todayCount, tomorrowCount, path }: { todayCount: number; tomorrowCount: number; path: string }) {
 	return (
 		<nav className="seo-bottom-nav" aria-label="Navegação inferior">
-			<Link to="/" className="seo-bottom-link"><span aria-hidden="true">⌂</span>Início</Link>
-			<Link to="/hoje" className="seo-bottom-link" data-count="today"><span aria-hidden="true">⚽</span>Palpites hoje <b>{todayCount}</b></Link>
-			<Link to="/amanha" className="seo-bottom-link" data-count="tomorrow"><span aria-hidden="true">▦</span>Amanhã <b>{tomorrowCount}</b></Link>
+			<Link to="/" className={`seo-bottom-link${path === "/" ? " active" : ""}`}><span aria-hidden="true">⌂</span>Início</Link>
+			<Link to="/hoje" className={`seo-bottom-link${path === "/hoje" ? " active" : ""}`} data-count="today"><span aria-hidden="true">⚽</span>Hoje <b>{todayCount}</b></Link>
+			<Link to="/amanha" className={`seo-bottom-link${path === "/amanha" ? " active" : ""}`} data-count="tomorrow"><span aria-hidden="true">▦</span>Amanhã <b>{tomorrowCount}</b></Link>
+			<Link to="/resultados" className={`seo-bottom-link${path === "/resultados" ? " active" : ""}`}><span aria-hidden="true">✓</span>Resultados</Link>
 			<a href="https://uplcm.com/4/12217803" className="seo-direct" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a>
 		</nav>
 	);
@@ -542,27 +533,55 @@ function BottomNav({ todayCount, tomorrowCount }: { todayCount: number; tomorrow
 function MatchCard({ match }: { match: EditorialMatch }) {
 	return (
 		<article className="seo-match-card">
-			<p className="seo-match-meta">{match.liga} · {match.dataHora}</p>
-			<h2><Link to={`/palpite/${match.slug}`}>{match.timeA} vs {match.timeB}</Link></h2>
-			<p><strong>Palpite:</strong> {match.mercado} · Odd {match.odd.toFixed(2)}</p>
+			<div className="seo-match-top">
+				<span className="seo-match-league">{match.liga}</span>
+				<time>{match.dataHora}</time>
+			</div>
+			<h2><Link to={`/palpite/${match.slug}`}><span>{match.timeA}</span><em>VS</em><span>{match.timeB}</span></Link></h2>
+			<div className="seo-pick-row">
+				<div><small>PALPITE</small><strong>{match.mercado}</strong></div>
+				<div className="seo-odd"><small>ODD</small><strong>{match.odd.toFixed(2)}</strong></div>
+			</div>
 			{match.resultado && <p className="seo-result"><strong>Resultado:</strong> {match.resultado}</p>}
-			<p>{match.analise}</p>
-			<Link className="seo-text-link" to={`/palpite/${match.slug}`}>Ver análise e prognóstico</Link>
+			<p className="seo-match-analysis">{match.analise}</p>
+			<Link className="seo-card-link" to={`/palpite/${match.slug}`}>Abrir análise completa <span aria-hidden="true">→</span></Link>
 		</article>
 	);
 }
 
-function SupabaseMatch({ tip, showResult = false }: { tip: Tip; showResult?: boolean }) {
-	const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-	const legacyTipPath = `/palpite/${tip.id}/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`;
+const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function cleanTipPaths(tips: Tip[]) {
+	const baseCounts = new Map<string, number>();
+	for (const tip of tips) {
+		const base = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
+		baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
+	}
+	return new Map(tips.map((tip) => {
+		const base = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
+		const path = (baseCounts.get(base) ?? 0) > 1 ? `/palpite/${base}-${slugify(tip.match_date)}` : `/palpite/${base}`;
+		return [tip.id, path];
+	}));
+}
+
+function SupabaseMatch({ tip, showResult = false, tipPath }: { tip: Tip; showResult?: boolean; tipPath: string }) {
 	return (
 		<article className="seo-match-card">
-			<p className="seo-match-meta">{tip.league} · {tip.match_date} · {tip.kickoff.slice(0, 5)}</p>
-			<h2><a href={legacyTipPath}>{tip.home_team} vs {tip.away_team}</a></h2>
-			<p><strong>Palpite:</strong> {tip.pick}{!showResult && <> · Odd {tip.odds.toFixed(2)}</>}</p>
-			{showResult && <p className="seo-result"><strong>Resultado:</strong> {tip.result === "won" ? "Acertou" : "Falhou"}{tip.score ? ` · ${tip.score}` : ""}</p>}
-			{tip.analysis && <p>{tip.analysis}</p>}
-			<a className="seo-text-link" href={legacyTipPath}>Ver análise e prognóstico</a>
+			<div className="seo-match-top">
+				<span className="seo-match-league">{tip.league}</span>
+				<time>{tip.match_date} · {tip.kickoff.slice(0, 5)}</time>
+			</div>
+			<h2><a href={tipPath}><span>{tip.home_team}</span><em>VS</em><span>{tip.away_team}</span></a></h2>
+			<div className="seo-pick-row">
+				<div><small>PALPITE</small><strong className="seo-pick-text">{tip.pick}</strong></div>
+				{showResult ? (
+					<div className={`seo-outcome ${tip.result}`}><small>RESULTADO</small><strong>{tip.result === "won" ? "Acertou" : "Falhou"}{tip.score ? ` · ${tip.score}` : ""}</strong></div>
+				) : (
+					<div className="seo-odd"><small>ODD</small><strong>{tip.odds.toFixed(2)}</strong></div>
+				)}
+			</div>
+			{tip.analysis && <p className="seo-match-analysis">{tip.analysis}</p>}
+			<a className="seo-card-link" href={tipPath}>Abrir análise completa <span aria-hidden="true">→</span></a>
 		</article>
 	);
 }
@@ -725,6 +744,7 @@ export default function SeoSite({ path }: { path: string }) {
 	const editorialPageMatches = path === "/hoje" ? todayEditorial : path === "/amanha" ? tomorrowEditorial : editorialResults;
 	const wins = tips.filter((tip) => tip.result === "won").length;
 	const accuracy = tips.length ? `${Math.round((wins / tips.length) * 100)}%` : "—";
+	const tipPaths = cleanTipPaths(tips);
 
 	return (
 		<div className="seo-site">
@@ -744,7 +764,7 @@ export default function SeoSite({ path }: { path: string }) {
 							{isResults && <div className="seo-results-summary"><div><strong data-results-count>{loading ? "—" : tips.length}</strong><span>palpites resolvidos</span></div><div><strong data-results-rate>{loading ? "—" : accuracy}</strong><span>taxa de acerto</span></div></div>}
 							{loading ? <p role="status">A carregar palpites publicados…</p> : loadError ? <p role="alert" className="seo-error">{loadError}</p> : tips.length || editorialPageMatches.length ? (
 								<div className="seo-match-list">
-									{tips.map((tip) => <SupabaseMatch key={tip.id} tip={tip} showResult={isResults} />)}
+									{tips.map((tip) => <SupabaseMatch key={tip.id} tip={tip} showResult={isResults} tipPath={tipPaths.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`} />)}
 									{editorialPageMatches.map((item) => <MatchCard key={item.slug} match={item} />)}
 								</div>
 							) : <p className="seo-empty">Ainda não há {isResults ? "resultados confirmados" : "palpites publicados"} para esta data. Consulte novamente mais tarde.</p>}
@@ -758,7 +778,7 @@ export default function SeoSite({ path }: { path: string }) {
 				)}
 			</main>
 			<Footer />
-			<BottomNav todayCount={todayCount} tomorrowCount={tomorrowCount} />
+			<BottomNav todayCount={todayCount} tomorrowCount={tomorrowCount} path={path} />
 		</div>
 	);
 }

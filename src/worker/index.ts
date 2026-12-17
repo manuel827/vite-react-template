@@ -188,17 +188,14 @@ function dateInLuanda(offset = 0) {
 	return date.toISOString().slice(0, 10);
 }
 
-function renderListMatch(tip: PublicTip, showResult: boolean) {
-	const tipSlug = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
-	const tipUrl = `/palpite/${tip.id}/${tipSlug}`;
+function renderListMatch(tip: PublicTip, showResult: boolean, tipUrl: string) {
 	const result = tip.result === "won" ? "Acertou" : "Falhou";
 	return `<article class="seo-match-card">
-<p class="seo-match-meta">${escapeHtml(tip.league)} · ${escapeHtml(tip.match_date)} · ${escapeHtml(tip.kickoff.slice(0, 5))}</p>
-<h2><a href="${tipUrl}">${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</a></h2>
-<p><strong>Palpite:</strong> ${escapeHtml(tip.pick)}${showResult ? "" : ` · Odd ${Number(tip.odds).toFixed(2)}`}</p>
-${showResult ? `<p class="seo-result"><strong>Resultado:</strong> ${result}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p>` : ""}
-${tip.analysis ? `<p>${escapeHtml(tip.analysis)}</p>` : ""}
-<a class="seo-text-link" href="${tipUrl}">Ver análise e prognóstico</a>
+<div class="seo-match-top"><span class="seo-match-league">${escapeHtml(tip.league)}</span><time>${escapeHtml(tip.match_date)} · ${escapeHtml(tip.kickoff.slice(0, 5))}</time></div>
+<h2><a href="${tipUrl}"><span>${escapeHtml(tip.home_team)}</span><em>VS</em><span>${escapeHtml(tip.away_team)}</span></a></h2>
+<div class="seo-pick-row"><div><small>PALPITE</small><strong class="seo-pick-text">${escapeHtml(tip.pick)}</strong></div>${showResult ? `<div class="seo-outcome ${tip.result}"><small>RESULTADO</small><strong>${result}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</strong></div>` : `<div class="seo-odd"><small>ODD</small><strong>${Number(tip.odds).toFixed(2)}</strong></div>`}</div>
+${tip.analysis ? `<p class="seo-match-analysis">${escapeHtml(tip.analysis)}</p>` : ""}
+<a class="seo-card-link" href="${tipUrl}">Abrir análise completa <span aria-hidden="true">→</span></a>
 </article>`;
 }
 
@@ -223,7 +220,8 @@ async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
 			html = html.replace(/(<strong data-results-count(?:="true")?>)[^<]*/, `$1${tips.length}`);
 			html = html.replace(/(<strong data-results-rate(?:="true")?>)[^<]*/, `$1${accuracy}`);
 		}
-		const matchMarkup = tips.map((tip) => renderListMatch(tip, path === "/resultados")).join("");
+		const tipPathsById = new Map(tipPaths(publishedTips).map((entry) => [entry.tip.id, entry.path]));
+		const matchMarkup = tips.map((tip) => renderListMatch(tip, path === "/resultados", tipPathsById.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`)).join("");
 		const statusPlaceholder = '<p role="status">A carregar palpites publicados…</p>';
 		if (html.includes(statusPlaceholder)) {
 			html = html.replace(statusPlaceholder, matchMarkup
@@ -332,9 +330,9 @@ app.get("/palpite/:slug", async (c) => {
 <meta property="og:description" content="${safeDescription}"><meta property="og:url" content="${escapeHtml(canonicalUrl)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${safeTitle}">
 <meta name="twitter:description" content="${safeDescription}">
-${stylesheetTag}<title>${safeTitle}</title></head>
-<body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><span class="seo-brand-mark" aria-hidden="true">⚽</span><span class="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span><span class="seo-free-badge">100% grátis</span></a><nav aria-label="Navegação principal"><a href="/hoje">Palpites de hoje</a><a href="/amanha">Amanhã</a><a href="/resultados">Resultados</a><a class="seo-admin-link" href="/admin">Admin</a></nav></header>
-<aside class="seo-ad" aria-label="Espaço publicitário"><span class="seo-ad-icon" aria-hidden="true">A</span><span class="seo-ad-copy"><strong>Publicidade</strong><small>Espaço reservado para anúncios</small></span><span class="seo-ad-label">Anúncio</span></aside><main class="seo-main"><article class="seo-article">
+${stylesheetTag}<title>${safeTitle}</title><script>(function(s){s.dataset.zone='12217647',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script></head>
+<body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><span class="seo-brand-mark" aria-hidden="true">⚽</span><span class="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span><span class="seo-free-badge">100% grátis</span></a></header>
+<aside class="seo-ad" aria-label="Espaço publicitário"></aside><main class="seo-main"><article class="seo-article">
 <p class="seo-breadcrumb"><a href="/">Início</a> / <a href="/hoje">Palpites de hoje</a> / ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</p>
 <h1>Palpite ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)} – Análise e Prognóstico</h1>
 <div class="seo-game-summary"><p><strong>Liga:</strong> ${escapeHtml(tip.league)}</p><p><strong>Data e hora:</strong> ${escapeHtml(formatDate(tip.match_date))} · ${escapeHtml(tip.kickoff.slice(0, 5))} (Angola)</p><p><strong>Palpite:</strong> ${escapeHtml(tip.pick)}</p><p><strong>Odd publicada:</strong> ${Number(tip.odds).toFixed(2)} (confirme na casa)</p></div>
@@ -343,7 +341,7 @@ ${stylesheetTag}<title>${safeTitle}</title></head>
 <h2>Onde consultar métodos de pagamento</h2><div class="seo-related"><a href="/depositar-elephantbet">Depósitos ElephantBet</a><a href="/depositar-premierbet">Depósitos PremierBet</a><a href="/depositar-bantubet">Depósitos BantuBet</a></div>
 <h2>Resultado</h2><p>${outcome}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p><p><a href="/hoje">Ver palpites de hoje</a> · <a href="/resultados">Consultar resultados publicados</a></p>
 <p class="seo-disclaimer">Conteúdo apenas informativo. Não há garantia de resultado; aposte com responsabilidade e dentro dos seus limites.</p>
-</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo. <a href="/admin">Área do administrador</a></footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Palpites hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-direct" href="https://uplcm.com/4/12217803" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a></nav></div><script async data-zone="12217796" src="https://n6wxm.com/vignette.min.js"></script></body></html>`;
+</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo. <a href="/admin">Área do administrador</a></footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-bottom-link" href="/resultados">✓<span>Resultados</span></a><a class="seo-direct" href="https://uplcm.com/4/12217803" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a></nav></div><script async data-zone="12217796" src="https://n6wxm.com/vignette.min.js"></script></body></html>`;
 		return c.html(html, 200, { "Cache-Control": "public, max-age=300" });
 	} catch (error) {
 		console.error("Unable to render clean published tip page:", error);
@@ -388,9 +386,10 @@ app.get("/palpite/:id/:slug", async (c) => {
 <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
 ${stylesheetTag}
 <title>${safeTitle}</title>
+<script>(function(s){s.dataset.zone='12217647',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 </head>
 <body>
-<header class="nav"><div class="in"><a class="logo" href="/"><span class="brand-copy"><strong class="brand-name">PALPITES</strong><span class="brand-tagline">Palpites de futebol 100% grátis</span></span></a><nav class="nl" aria-label="Navegação principal"><a href="/">Palpites de hoje</a><a href="/palpites-de-amanha">Palpites de amanhã</a><a href="/resultados">Resultados</a></nav></div></header>
+<header class="nav"><div class="in"><a class="logo" href="/"><span class="brand-copy"><strong class="brand-name">PALPITES</strong><span class="brand-tagline">Palpites de futebol 100% grátis</span></span></a></div></header>
 <main>
 <section class="hero"><span class="kick">ANÁLISE DE FUTEBOL</span><h1>${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</h1><p>${escapeHtml(tip.league)} · ${escapeHtml(formatDate(tip.match_date))} · ${escapeHtml(tip.kickoff.slice(0, 5))}</p></section>
 <div class="date-heading">Palpite e prognóstico</div>
@@ -405,7 +404,7 @@ ${tip.result !== "pending" ? `<p class="an"><strong>Resultado:</strong> ${outcom
 <p><a href="/">Ver todos os palpites no site</a></p>
 </main>
 <footer class="site-footer"><p>Palpites de Futebol · Conteúdo gratuito e apenas informativo. Não somos uma casa de apostas.</p><a href="/sobre-nos">Sobre nós</a> · <a href="/termos-de-uso">Termos de uso</a></footer>
-<a class="vip-fixed" href="https://uplcm.com/4/12217803" aria-label="Ver palpites VIP"><span class="vip-icon" aria-hidden="true">★</span><span>Ver palpites VIP</span><span class="vip-arrow" aria-hidden="true">↗</span></a>
+<nav class="seo-bottom-nav" aria-label="Navegação inferior"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-bottom-link" href="/resultados">✓<span>Resultados</span></a><a class="seo-direct" href="https://uplcm.com/4/12217803" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a></nav>
 <script async data-zone="12217796" src="https://n6wxm.com/vignette.min.js"></script>
 </body>
 </html>`;

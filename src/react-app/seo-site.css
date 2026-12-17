@@ -568,16 +568,14 @@
 	position: relative;
 	display: flex;
 	width: min(1120px, calc(100% - 36px));
-	min-height: 68px;
+	min-height: 0;
 	align-items: center;
 	justify-content: flex-start;
 	gap: 12px;
-	margin: 18px auto 0;
-	padding: 10px 16px;
-	border: 1px dashed #b5c6b7;
-	border-radius: 14px;
-	background: linear-gradient(100deg, #edf2e9, #fafbf7);
-	color: #415449;
+	margin: 0 auto;
+	padding: 0;
+	border: 0;
+	background: transparent;
 }
 
 .seo-ad-icon {
@@ -766,11 +764,174 @@
 }
 
 .seo-match-card {
-	border-left: 4px solid var(--seo-green-light);
+	overflow: hidden;
+	border: 1px solid #dae4da;
+	border-radius: 18px;
+	background: #fff;
+	box-shadow: none;
+}
+
+.seo-match-card:hover {
+	border-color: #afc4b2;
+	box-shadow: none;
+	transform: translateY(-2px);
+}
+
+.seo-match-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin: -18px -18px 16px;
+	padding: 10px 14px;
+	border-bottom: 1px solid #edf1ec;
+	background: #fafcf8;
+}
+
+.seo-match-league {
+	max-width: 65%;
+	color: var(--seo-green);
+	font-size: .72rem;
+	font-weight: 850;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.seo-match-top time {
+	color: #78867b;
+	font-size: .68rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
 }
 
 .seo-match-card h2 {
-	font-size: 1.16rem;
+	margin: 0 0 16px;
+	font-size: clamp(.98rem, 2.5vw, 1.12rem);
+}
+
+.seo-match-card h2 a,
+.seo-match-card h2 a span {
+	display: grid;
+}
+
+.seo-match-card h2 a {
+	grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr);
+	align-items: center;
+	color: var(--seo-ink);
+	text-align: center;
+	text-decoration: none;
+}
+
+.seo-match-card h2 a span {
+	align-items: center;
+	min-height: 48px;
+	overflow-wrap: anywhere;
+}
+
+.seo-match-card h2 em {
+	display: grid;
+	width: 34px;
+	height: 34px;
+	place-items: center;
+	justify-self: center;
+	border: 1px solid #dbe5dc;
+	border-radius: 50%;
+	background: #f4f7f2;
+	color: #718177;
+	font-size: .62rem;
+	font-style: normal;
+	font-weight: 900;
+}
+
+.seo-pick-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: stretch;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid #e3e9e1;
+	border-radius: 12px;
+	background: #f7f9f5;
+}
+
+.seo-pick-row > div:first-child {
+	display: grid;
+	min-width: 0;
+	gap: 3px;
+	align-content: center;
+}
+
+.seo-pick-row small {
+	color: #7a887e;
+	font-size: .61rem;
+	font-weight: 850;
+	letter-spacing: .09em;
+}
+
+.seo-pick-row strong {
+	overflow-wrap: anywhere;
+}
+
+.seo-pick-text {
+	font-size: .9rem;
+	line-height: 1.35;
+	white-space: pre-line;
+}
+
+.seo-odd,
+.seo-outcome {
+	display: grid;
+	min-width: 72px;
+	place-items: center;
+	align-content: center;
+	gap: 2px;
+	border-radius: 9px;
+	background: var(--seo-green);
+	color: #fff;
+	text-align: center;
+}
+
+.seo-odd small,
+.seo-outcome small {
+	color: #d7e7dc;
+}
+
+.seo-odd strong,
+.seo-outcome strong {
+	font-size: 1rem;
+}
+
+.seo-outcome.won {
+	background: #24784b;
+}
+
+.seo-outcome.lost {
+	background: #a94848;
+}
+
+.seo-match-analysis {
+	display: -webkit-box;
+	margin: 12px 0 0;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+.seo-card-link {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid #edf1ec;
+	color: var(--seo-green);
+	font-size: .78rem;
+	font-weight: 850;
+	text-decoration: none;
+}
+
+.seo-card-link span {
+	font-size: 1.05rem;
 }
 
 .seo-results-summary > div {
@@ -861,7 +1022,22 @@
 .seo-bottom-nav {
 	min-height: 70px;
 	border-color: #dce5dc;
-	box-shadow: 0 -8px 28px rgba(23, 55, 36, .12);
+	box-shadow: none;
+}
+
+.seo-bottom-link.active {
+	position: relative;
+	color: var(--seo-green) !important;
+}
+
+.seo-bottom-link.active::before {
+	position: absolute;
+	top: -7px;
+	width: 26px;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--seo-green);
+	content: "";
 }
 
 .seo-direct {
@@ -915,9 +1091,9 @@
 	}
 
 	.seo-ad {
-		min-height: 62px;
-		margin-top: 12px;
-		padding: 8px 10px;
+		min-height: 0;
+		margin-top: 0;
+		padding: 0;
 	}
 
 	.seo-ad-icon {

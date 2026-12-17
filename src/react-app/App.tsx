@@ -52,16 +52,11 @@ function Brand() {
 	);
 }
 
-function Header({ page }: { page: Page }) {
+function Header() {
 	return (
 		<header className="nav">
 			<div className="in">
 				<Brand />
-				<nav className="nl" aria-label="Navegação principal">
-					<a className={page === "today" ? "on" : ""} aria-current={page === "today" ? "page" : undefined} href="/">Palpites de hoje</a>
-					<a className={page === "tomorrow" ? "on" : ""} aria-current={page === "tomorrow" ? "page" : undefined} href="/palpites-de-amanha">Palpites de amanhã</a>
-					<a className={page === "results" ? "on" : ""} aria-current={page === "results" ? "page" : undefined} href="/resultados">Resultados</a>
-				</nav>
 			</div>
 		</header>
 	);
@@ -126,11 +121,6 @@ function Footer() {
 				<p className="footer-disclaimer"><strong>Aviso:</strong> não somos uma casa de apostas, não aceitamos apostas nem movimentamos dinheiro. Os palpites, análises e resultados publicados são apenas informativos e não garantem ganhos. Aposte com responsabilidade e apenas se tiver idade legal.</p>
 				<div className="footer-bottom"><span>© {new Date().getFullYear()} Palpites de Futebol. Todos os direitos reservados.</span><span>Conteúdo gratuito · Uso informativo</span></div>
 			</footer>
-			<a className="vip-fixed" href="https://uplcm.com/4/12217803" aria-label="Ver palpites VIP">
-				<span className="vip-icon" aria-hidden="true">★</span>
-				<span>Ver palpites VIP</span>
-				<span className="vip-arrow" aria-hidden="true">↗</span>
-			</a>
 		</>
 	);
 }
@@ -144,7 +134,7 @@ function InfoPage({ page }: { page: "terms" | "about" }) {
 	return (
 		<>
 			<PageMetadata title={title} description={description} path={isTerms ? "/termos-de-uso" : "/sobre-nos"} />
-			<Header page={page} />
+			<Header />
 			<AdSpace />
 			<main>
 				<article className="info-page">
@@ -290,7 +280,7 @@ function TipPage() {
 	return (
 		<>
 			<PageMetadata title={title} description={description} path={window.location.pathname} />
-			<Header page="tip" />
+			<Header />
 			<AdSpace />
 			<main>
 				<section className="hero">
@@ -374,7 +364,7 @@ function PublicPage({ page }: { page: "today" | "tomorrow" | "results" }) {
 	return (
 		<>
 			<PageMetadata title={seoTitle} description={seoDescription} path={page === "today" ? "/" : page === "tomorrow" ? "/palpites-de-amanha" : "/resultados"} />
-			<Header page={page} />
+			<Header />
 			<AdSpace />
 			<main>
 				<section className="hero">
