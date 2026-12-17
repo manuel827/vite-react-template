@@ -529,8 +529,8 @@ function BottomNav({ todayCount, tomorrowCount, path }: { todayCount: number | n
 	return (
 		<nav className="seo-bottom-nav" aria-label="Navegação inferior">
 			<Link to="/" className={`seo-bottom-link${path === "/" ? " active" : ""}`}><span className="seo-bottom-icon" aria-hidden="true"><span>⌂</span></span><span className="seo-bottom-label">Início</span></Link>
-			<Link to="/hoje" className={`seo-bottom-link${path === "/hoje" ? " active" : ""}`} data-count="today"><span className="seo-bottom-icon"><span aria-hidden="true">⚽</span><b className="seo-bottom-count">{renderCount(todayCount)}</b></span><span className="seo-bottom-label">Hoje</span></Link>
-			<Link to="/amanha" className={`seo-bottom-link${path === "/amanha" ? " active" : ""}`} data-count="tomorrow"><span className="seo-bottom-icon"><span aria-hidden="true">▦</span><b className="seo-bottom-count">{renderCount(tomorrowCount)}</b></span><span className="seo-bottom-label">Amanhã</span></Link>
+			<Link to="/hoje" className={`seo-bottom-link${path === "/hoje" ? " active" : ""}`} data-count="today"><span className="seo-bottom-icon"><span aria-hidden="true">⚽</span><b className="seo-bottom-count">{renderCount(todayCount)}</b></span><span className="seo-bottom-label">Palpites hoje</span></Link>
+			<Link to="/amanha" className={`seo-bottom-link${path === "/amanha" ? " active" : ""}`} data-count="tomorrow"><span className="seo-bottom-icon"><span aria-hidden="true">▦</span><b className="seo-bottom-count">{renderCount(tomorrowCount)}</b></span><span className="seo-bottom-label">Palpites amanhã</span></Link>
 			<Link to="/resultados" className={`seo-bottom-link${path === "/resultados" ? " active" : ""}`}><span className="seo-bottom-icon" aria-hidden="true"><span>✓</span></span><span className="seo-bottom-label">Resultados</span></Link>
 			<a href="https://uplcm.com/4/12217803" className="seo-direct" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a>
 		</nav>
