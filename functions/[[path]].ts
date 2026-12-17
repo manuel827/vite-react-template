@@ -18,13 +18,17 @@ export async function onRequest(context: PagesContext) {
 		if (!response.ok) return response;
 
 		const html = (await response.text())
-			.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root"></div>')
+			.replace(/<div id="root">[\s\S]*(?=<\/body>)/, '<div id="root"></div>\n\t')
 			.replace(/<title>[\s\S]*?<\/title>/, "<title>Administração | Soccer-Palpites</title>")
 			.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Acesso restrito à gestão editorial do Soccer-Palpites.">')
 			.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, nofollow">')
 			.replace(/<link rel="canonical"[^>]*>\s*/g, "")
 			.replace(/<link rel="alternate" hreflang="[^"]+"[^>]*>\s*/g, "");
 		const headers = new Headers(response.headers);
+		headers.delete("Content-Length");
+		headers.delete("Content-Encoding");
+		headers.delete("ETag");
+		headers.set("Content-Type", "text/html; charset=utf-8");
 		headers.set("Cache-Control", "no-store");
 		headers.set("X-Robots-Tag", "noindex, nofollow");
 		return new Response(html, { status: response.status, headers });
