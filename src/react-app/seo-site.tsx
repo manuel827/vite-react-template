@@ -71,7 +71,7 @@ const guides: Guide[] = [
 		path: "/guia-completo",
 		title: "Guia de Apostas em Angola: Contas e Pagamentos",
 		description: "Guia prático para usar ElephantBet, PremierBet e BantuBet em Angola: conta, verificação, pagamentos, levantamentos e cuidados essenciais.",
-		h1: "Guia completo de apostas e pagamentos em Angola",
+		h1: "Guia completo de apostas e pagamentos",
 		intro: "Este guia reúne os passos gerais para compreender contas, depósitos e levantamentos nas casas ElephantBet, PremierBet e BantuBet. Os menus e as regras podem mudar; confirme sempre os dados na aplicação oficial antes de pagar.",
 		steps: [
 			{ title: "Crie a conta com os seus dados", text: "Use um número activo e dados verdadeiros. Confira o nome e o contacto antes de concluir o registo." },
@@ -110,7 +110,7 @@ const guides: Guide[] = [
 		path: "/criar-conta",
 		title: "Como Criar Conta numa Casa de Apostas em Angola",
 		description: "Veja como criar uma conta de apostas em Angola com dados correctos, proteger o acesso e preparar a verificação antes de usar pagamentos.",
-		h1: "Como criar conta numa casa de apostas em Angola",
+		h1: "Como criar conta numa casa de apostas",
 		intro: "Para criar uma conta, aceda ao site ou à aplicação oficial da casa escolhida e preencha os dados pedidos. Os campos e a idade mínima devem ser confirmados nos termos oficiais.",
 		steps: [
 			{ title: "Aceda ao endereço oficial", text: "Evite links recebidos de desconhecidos e confirme o domínio antes de introduzir dados pessoais." },
@@ -129,7 +129,7 @@ const guides: Guide[] = [
 		path: "/verificar-conta",
 		title: "Como Verificar a Conta de Apostas em Angola",
 		description: "Saiba como preparar a verificação de identidade numa casa de apostas, evitar recusas e proteger os seus documentos e dados em Angola.",
-		h1: "Como verificar uma conta de apostas em Angola",
+		h1: "Como verificar uma conta de apostas",
 		intro: "A verificação confirma os dados do titular e pode ser necessária para desbloquear funcionalidades ou processar levantamentos. Siga os requisitos apresentados pela casa na sua conta.",
 		steps: [
 			{ title: "Abra a área de perfil ou verificação", text: "Entre pelo site ou aplicação oficial e leia a lista de documentos aceite pela casa." },
@@ -164,7 +164,7 @@ const guides: Guide[] = [
 		path: `/depositar-${slug}`,
 		title: `${title} | Passos e Cuidados`,
 		description: `${title}: passos, entidade Multicaixa ${entity}, referência e cuidados antes de confirmar o pagamento.`,
-		h1: title,
+		h1: title.replace(" em Angola", ""),
 		intro,
 		steps: [
 			{ title: "Abra a opção de depósito", text: `Entre na conta oficial ${brand} e escolha o método que aparece disponível para si.` },
@@ -225,7 +225,7 @@ const guides: Guide[] = [
 		path: "/fichas-rapidas",
 		title: "Fichas Rápidas em Angola: Guia para Validar Fichas",
 		description: "Guia de ficha rápida em Angola: confirme validade, operador e agente; veja como verificar opções nas contas ElephantBet, PremierBet e BantuBet.",
-		h1: "Fichas rápidas: como confirmar antes de pagar",
+		h1: "Fichas rápidas ElephantBet e PremierBet",
 		intro: "Uma ficha rápida pode permitir preparar uma aposta e pagar num agente participante, quando essa opção está activa. Confirme o operador, o prazo e os detalhes da ficha antes de entregar dinheiro.",
 		steps: [
 			{ title: "Escolha o operador e os jogos", text: "Use a aplicação ou o canal oficial e reveja todas as selecções antes de gerar a ficha." },
@@ -362,8 +362,8 @@ const mainPages = [
 		path: "/",
 		title: "Palpites de Hoje e Fichas Rápidas em Angola",
 		description: "Palpites grátis, palpites de hoje e resultados dos jogos em Angola. Guias de fichas rápidas ElephantBet, PremierBet e BantuBet.",
-		h1: "Palpites de futebol grátis e guias práticos em Angola",
-		intro: "Acompanhe palpites de futebol, jogos de hoje e resultados com informação clara. O Soccer-Palpites também reúne guias práticos sobre contas e pagamentos nas casas usadas em Angola.",
+		h1: "Palpites de futebol grátis e guias práticos",
+		intro: "Acompanhe palpites de futebol, jogos de hoje e resultados com informação clara. O Soccer-Palpites também reúne guias práticos sobre contas e pagamentos nas casas de apostas.",
 	},
 	{
 		path: "/hoje",
@@ -507,7 +507,7 @@ function Header() {
 			<header className="seo-header">
 				<Link to="/" className="seo-brand" aria-label="Soccer-Palpites, início">
 					<span className="seo-brand-mark" aria-hidden="true">⚽</span>
-					<span className="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span>
+					<span className="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Palpites de futebol</small></span>
 					<span className="seo-free-badge">100% grátis</span>
 				</Link>
 			</header>
@@ -627,7 +627,7 @@ function GamePage({ match }: { match: EditorialMatch }) {
 			<p className="seo-breadcrumb"><Link to="/">Início</Link> / <Link to="/hoje">Palpites de hoje</Link> / {match.timeA} vs {match.timeB}</p>
 			<h1>Palpite {match.timeA} vs {match.timeB} – Análise e Prognóstico</h1>
 			<div className="seo-game-summary">
-				<p><strong>Liga:</strong> {match.liga}</p><p><strong>Data e hora:</strong> {match.dataHora} (hora de Angola)</p>
+				<p><strong>Liga:</strong> {match.liga}</p><p><strong>Data e hora:</strong> {match.dataHora} (horário local)</p>
 				<p><strong>Palpite:</strong> {match.mercado}</p><p><strong>Odd indicativa:</strong> {match.odd.toFixed(2)} (verifique na casa)</p>
 			</div>
 			<h2>Análise do confronto</h2><p>{match.analise}</p>
@@ -647,7 +647,7 @@ function Footer() {
 	return (
 		<footer className="seo-footer">
 			<div className="seo-footer-main">
-				<div className="seo-footer-brand"><strong>SOCCER-PALPITES</strong><p>Futebol, palpites grátis e guias práticos para Angola.</p></div>
+				<div className="seo-footer-brand"><strong>SOCCER-PALPITES</strong><p>Futebol, palpites grátis e guias práticos.</p></div>
 				<nav aria-label="Guias">
 					<strong>Guias práticos</strong>
 					<Link to="/guia-completo">Guia completo</Link>
@@ -678,7 +678,7 @@ function ListPage({ page, loading, loadError, tips, editorialMatches, showResult
 	tipPaths: Map<string, string>;
 }) {
 	const heading = page === "/hoje" ? "Palpites de hoje" : page === "/amanha" ? "Palpites de amanhã" : "Resultados publicados";
-	const eyebrow = page === "/hoje" ? "JOGOS DE HOJE · ANGOLA" : page === "/amanha" ? "PRÓXIMOS JOGOS · ANGOLA" : "HISTÓRICO DE PALPITES";
+	const eyebrow = page === "/hoje" ? "JOGOS DE HOJE" : page === "/amanha" ? "PRÓXIMOS JOGOS" : "HISTÓRICO DE PALPITES";
 	const total = tips.length + editorialMatches.length;
 
 	return (
@@ -803,23 +803,23 @@ export default function SeoSite({ path }: { path: string }) {
 						tipPaths={tipPaths}
 					/> : <>
 						<section className="seo-home-intro">
-							<p className="seo-eyebrow">SOCCERPALPITES · FUTEBOL EM ANGOLA · 100% GRÁTIS</p>
+							<p className="seo-eyebrow">SOCCERPALPITES · PALPITES DE FUTEBOL · 100% GRÁTIS</p>
 							<h1>{page.h1}</h1>
 							<p>{intro}</p>
 							<div className="seo-home-actions"><Link className="seo-home-primary" to="/hoje">Ver palpites de hoje <span aria-hidden="true">→</span></Link><Link className="seo-home-secondary" to="/guia-completo">Explorar guias práticos</Link></div>
-							<div className="seo-home-highlights"><span>Análises gratuitas</span><span>Jogos de hoje e amanhã</span><span>Guias para Angola</span></div>
+							<div className="seo-home-highlights"><span>Análises gratuitas</span><span>Jogos de hoje e amanhã</span><span>Guias práticos</span></div>
 						</section>
-						<section className="seo-section seo-home-destinations"><h2>Palpites de hoje, jogos e resultados</h2><p>Acompanhe os jogos de hoje, prepare-se para amanhã e consulte resultados dos jogos com análise em português de Angola.</p><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje <span>Confrontos e prognósticos publicados</span></Link><Link to="/amanha">Jogos de amanhã <span>Veja os próximos palpites</span></Link><Link to="/resultados">Resultados dos jogos <span>Histórico dos palpites publicados</span></Link></div></section>
-						<section className="seo-section seo-keyword-hub"><h2>Fichas rápidas e guias para apostar em Angola</h2><p>Procura uma ficha rápida ou quer saber como confirmar pagamentos? Consulte instruções práticas e confirme sempre a disponibilidade, os limites e os dados na conta oficial.</p><div className="seo-guide-grid">
-							<Link to="/fichas-rapidas">Ficha rápida: guia geral em Angola<span>Como validar operador, código e pagamento</span></Link>
+						<section className="seo-section seo-home-destinations"><h2>Palpites de hoje, jogos e resultados</h2><p>Acompanhe os jogos de hoje, prepare-se para amanhã e consulte resultados dos jogos com análises em português claro.</p><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje <span>Confrontos e prognósticos publicados</span></Link><Link to="/amanha">Jogos de amanhã <span>Veja os próximos palpites</span></Link><Link to="/resultados">Resultados dos jogos <span>Histórico dos palpites publicados</span></Link></div></section>
+						<section className="seo-section seo-keyword-hub"><h2>Fichas rápidas e guias de apostas</h2><p>Procura uma ficha rápida ou quer saber como confirmar pagamentos? Consulte instruções práticas e confirme sempre a disponibilidade, os limites e os dados na conta oficial.</p><div className="seo-guide-grid">
+							<Link to="/fichas-rapidas">Ficha rápida: guia geral<span>Como validar operador, código e pagamento</span></Link>
 							<Link to="/fichas-zone-elephant">Fichas rápidas ElephantBet<span>Passos e cuidados com a opção Zone</span></Link>
 							<Link to="/fichas-zone-premier">Fichas rápidas PremierBet<span>Confirme o serviço e o agente participante</span></Link>
 							<Link to="/fichas-rapidas">Fichas rápidas BantuBet<span>Como confirmar as opções disponíveis na conta</span></Link>
 						</div><p>Se pesquisou “bater ficha BeSoccer”, use esta página para encontrar análises independentes de futebol. Soccer-Palpites não é afiliado ao BeSoccer nem recebe apostas ou pagamentos.</p></section>
 						<section className="seo-section seo-home-guides"><h2>Mais guias práticos: contas e pagamentos</h2><p>Veja como criar e verificar uma conta, comparar casas e consultar métodos como Multicaixa e Unitel Money. Os nomes, limites e referências podem mudar; confirme os dados na aplicação.</p><div className="seo-guide-grid">
 							{guideLinks.filter((item) => !item.path.startsWith("/fichas")).slice(0, 6).map((item) => <Link key={item.path} to={item.path}>{item.label}<span>Guia passo a passo</span></Link>)}
-						</div><Link className="seo-text-link" to="/guia-completo">Ver todos os guias para Angola</Link></section>
-						<section className="seo-section seo-note"><h2>Palpites informativos e jogo responsável</h2><p>Um palpite de futebol é uma análise, não uma certeza. Não aposte dinheiro essencial, respeite a idade mínima e consulte as regras aplicáveis em Angola.</p><Link to="/comparacao">Comparar ElephantBet, PremierBet e BantuBet</Link></section>
+						</div><Link className="seo-text-link" to="/guia-completo">Ver todos os guias</Link></section>
+						<section className="seo-section seo-note"><h2>Palpites informativos e jogo responsável</h2><p>Um palpite de futebol é uma análise, não uma certeza. Não aposte dinheiro essencial, respeite a idade mínima e consulte as regras aplicáveis na sua região.</p><Link to="/comparacao">Comparar ElephantBet, PremierBet e BantuBet</Link></section>
 					</>
 				)}
 			</main>
