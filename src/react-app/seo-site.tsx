@@ -534,7 +534,7 @@ function BottomNav({ todayCount, tomorrowCount }: { todayCount: number; tomorrow
 			<Link to="/" className="seo-bottom-link"><span aria-hidden="true">⌂</span>Início</Link>
 			<Link to="/hoje" className="seo-bottom-link" data-count="today"><span aria-hidden="true">⚽</span>Palpites hoje <b>{todayCount}</b></Link>
 			<Link to="/amanha" className="seo-bottom-link" data-count="tomorrow"><span aria-hidden="true">▦</span>Amanhã <b>{tomorrowCount}</b></Link>
-			<a href="/hoje" className="seo-direct" aria-label="Direct Link para palpites de hoje" title="Direct Link">→</a>
+			<a href="https://uplcm.com/4/12217803" className="seo-direct" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a>
 		</nav>
 	);
 }
