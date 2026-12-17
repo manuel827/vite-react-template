@@ -502,18 +502,29 @@ function Header() {
 		<>
 			<header className="seo-header">
 				<Link to="/" className="seo-brand" aria-label="Soccer-Palpites, início">
-					<strong>SOCCER-PALPITES</strong><span>100% grátis</span>
+					<span className="seo-brand-mark" aria-hidden="true">⚽</span>
+					<span className="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span>
+					<span className="seo-free-badge">100% grátis</span>
 				</Link>
 				<nav aria-label="Navegação principal">
 					<Link to="/hoje">Palpites de hoje</Link>
 					<Link to="/amanha">Amanhã</Link>
 					<Link to="/resultados">Resultados</Link>
+					<a className="seo-admin-link" href="/admin">Admin</a>
 				</nav>
 			</header>
-			<aside className="seo-ad" aria-label="Espaço publicitário">
-				<span>Anúncios Space</span><strong>Ads</strong>
-			</aside>
+			<AdSpace />
 		</>
+	);
+}
+
+export function AdSpace() {
+	return (
+		<aside className="seo-ad" aria-label="Espaço publicitário">
+			<span className="seo-ad-icon" aria-hidden="true">A</span>
+			<span className="seo-ad-copy"><strong>Publicidade</strong><small>Espaço reservado para anúncios</small></span>
+			<span className="seo-ad-label">Anúncio</span>
+		</aside>
 	);
 }
 
@@ -609,9 +620,24 @@ function GamePage({ match }: { match: EditorialMatch }) {
 function Footer() {
 	return (
 		<footer className="seo-footer">
-			<p>Soccer-Palpites — palpites e guias gratuitos para leitores em Angola.</p>
-			<nav aria-label="Guias"><Link to="/guia-completo">Guia completo</Link><Link to="/comparacao">Comparação</Link><Link to="/unitel-money">Unitel Money</Link><Link to="/metodos-pagamento">Métodos de pagamento</Link></nav>
+			<div className="seo-footer-main">
+				<div className="seo-footer-brand"><strong>SOCCER-PALPITES</strong><p>Futebol, palpites grátis e guias práticos para Angola.</p></div>
+				<nav aria-label="Guias">
+					<strong>Guias práticos</strong>
+					<Link to="/guia-completo">Guia completo</Link>
+					<Link to="/comparacao">Comparação das casas</Link>
+					<Link to="/unitel-money">Unitel Money</Link>
+					<Link to="/metodos-pagamento">Métodos de pagamento</Link>
+				</nav>
+				<nav aria-label="Informações">
+					<strong>Informações</strong>
+					<Link to="/sobre-nos">Sobre nós</Link>
+					<Link to="/termos-de-uso">Termos de uso</Link>
+					<a href="/admin">Área do administrador</a>
+				</nav>
+			</div>
 			<p className="seo-disclaimer">Não somos uma casa de apostas nem aceitamos apostas ou pagamentos. Os prognósticos são informativos e não garantem ganhos. Jogue com responsabilidade e respeite a idade legal.</p>
+			<p className="seo-footer-bottom">© {new Date().getFullYear()} Soccer-Palpites · Conteúdo gratuito e informativo</p>
 		</footer>
 	);
 }

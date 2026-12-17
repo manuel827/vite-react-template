@@ -333,8 +333,8 @@ app.get("/palpite/:slug", async (c) => {
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${safeTitle}">
 <meta name="twitter:description" content="${safeDescription}">
 ${stylesheetTag}<title>${safeTitle}</title></head>
-<body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><strong>SOCCER-PALPITES</strong><span>100% grátis</span></a><nav><a href="/hoje">Palpites de hoje</a><a href="/amanha">Amanhã</a><a href="/resultados">Resultados</a></nav></header>
-<aside class="seo-ad"><span>Anúncios Space</span><strong>Ads</strong></aside><main class="seo-main"><article class="seo-article">
+<body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><span class="seo-brand-mark" aria-hidden="true">⚽</span><span class="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span><span class="seo-free-badge">100% grátis</span></a><nav aria-label="Navegação principal"><a href="/hoje">Palpites de hoje</a><a href="/amanha">Amanhã</a><a href="/resultados">Resultados</a><a class="seo-admin-link" href="/admin">Admin</a></nav></header>
+<aside class="seo-ad" aria-label="Espaço publicitário"><span class="seo-ad-icon" aria-hidden="true">A</span><span class="seo-ad-copy"><strong>Publicidade</strong><small>Espaço reservado para anúncios</small></span><span class="seo-ad-label">Anúncio</span></aside><main class="seo-main"><article class="seo-article">
 <p class="seo-breadcrumb"><a href="/">Início</a> / <a href="/hoje">Palpites de hoje</a> / ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</p>
 <h1>Palpite ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)} – Análise e Prognóstico</h1>
 <div class="seo-game-summary"><p><strong>Liga:</strong> ${escapeHtml(tip.league)}</p><p><strong>Data e hora:</strong> ${escapeHtml(formatDate(tip.match_date))} · ${escapeHtml(tip.kickoff.slice(0, 5))} (Angola)</p><p><strong>Palpite:</strong> ${escapeHtml(tip.pick)}</p><p><strong>Odd publicada:</strong> ${Number(tip.odds).toFixed(2)} (confirme na casa)</p></div>
@@ -343,7 +343,7 @@ ${stylesheetTag}<title>${safeTitle}</title></head>
 <h2>Onde consultar métodos de pagamento</h2><div class="seo-related"><a href="/depositar-elephantbet">Depósitos ElephantBet</a><a href="/depositar-premierbet">Depósitos PremierBet</a><a href="/depositar-bantubet">Depósitos BantuBet</a></div>
 <h2>Resultado</h2><p>${outcome}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p><p><a href="/hoje">Ver palpites de hoje</a> · <a href="/resultados">Consultar resultados publicados</a></p>
 <p class="seo-disclaimer">Conteúdo apenas informativo. Não há garantia de resultado; aposte com responsabilidade e dentro dos seus limites.</p>
-</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo.</footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Palpites hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-direct" href="/hoje" aria-label="Direct Link">→</a></nav></div></body></html>`;
+</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo. <a href="/admin">Área do administrador</a></footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Palpites hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-direct" href="/hoje" aria-label="Direct Link">→</a></nav></div><script async data-zone="12217796" src="https://n6wxm.com/vignette.min.js"></script></body></html>`;
 		return c.html(html, 200, { "Cache-Control": "public, max-age=300" });
 	} catch (error) {
 		console.error("Unable to render clean published tip page:", error);

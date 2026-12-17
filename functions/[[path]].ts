@@ -13,6 +13,23 @@ type PagesContext = {
 
 export async function onRequest(context: PagesContext) {
 	const path = new URL(context.request.url).pathname;
+	if (/^\/admin(?:\/|$)/.test(path)) {
+		const response = await context.next(new Request(new URL("/", context.request.url)));
+		if (!response.ok) return response;
+
+		const html = (await response.text())
+			.replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root"></div>')
+			.replace(/<title>[\s\S]*?<\/title>/, "<title>Administração | Soccer-Palpites</title>")
+			.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Acesso restrito à gestão editorial do Soccer-Palpites.">')
+			.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, nofollow">')
+			.replace(/<link rel="canonical"[^>]*>\s*/g, "")
+			.replace(/<link rel="alternate" hreflang="[^"]+"[^>]*>\s*/g, "");
+		const headers = new Headers(response.headers);
+		headers.set("Cache-Control", "no-store");
+		headers.set("X-Robots-Tag", "noindex, nofollow");
+		return new Response(html, { status: response.status, headers });
+	}
+
 	const handledByApp =
 		path === "/sitemap.xml" ||
 		path === "/robots.txt" ||

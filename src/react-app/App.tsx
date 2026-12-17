@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { Tip, TipResult } from "./lib/supabase";
-import SeoSite, { getSeoPage } from "./seo-site";
+import SeoSite, { AdSpace, getSeoPage } from "./seo-site";
 import "./app.css";
 
 type Page = "today" | "tomorrow" | "results" | "terms" | "about" | "tip" | "admin";
@@ -145,6 +145,7 @@ function InfoPage({ page }: { page: "terms" | "about" }) {
 		<>
 			<PageMetadata title={title} description={description} path={isTerms ? "/termos-de-uso" : "/sobre-nos"} />
 			<Header page={page} />
+			<AdSpace />
 			<main>
 				<article className="info-page">
 					<span className="kick">{isTerms ? "INFORMAÇÃO LEGAL" : "QUEM SOMOS"}</span>
@@ -290,6 +291,7 @@ function TipPage() {
 		<>
 			<PageMetadata title={title} description={description} path={window.location.pathname} />
 			<Header page="tip" />
+			<AdSpace />
 			<main>
 				<section className="hero">
 					<span className="kick">ANÁLISE DE FUTEBOL</span>
@@ -373,6 +375,7 @@ function PublicPage({ page }: { page: "today" | "tomorrow" | "results" }) {
 		<>
 			<PageMetadata title={seoTitle} description={seoDescription} path={page === "today" ? "/" : page === "tomorrow" ? "/palpites-de-amanha" : "/resultados"} />
 			<Header page={page} />
+			<AdSpace />
 			<main>
 				<section className="hero">
 					<span className="kick">FUTEBOL · ANÁLISES DIÁRIAS</span>

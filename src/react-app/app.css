@@ -478,6 +478,154 @@ input,select,textarea,button{max-width:100%}
 	.stats{max-width:470px;gap:12px}
 	.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 	.admin-shell{padding-top:30px}
+}
+
+body:has(.admin-shell) {
+	background: #f4f6f0;
+	color: #17241b;
+	padding-bottom: 0;
+}
+
+body:has(.admin-shell)::before {
+	background: #f4f6f0;
+}
+
+.admin-shell {
+	--s1: #fff;
+	--s2: #edf3ec;
+	--text: #17241b;
+	--mut: #59685d;
+	--acc: #1b4332;
+	--acc-ink: #fff;
+	--gold: #a87417;
+	--bad: #b42336;
+	--line: #dce5dc;
+	--inp: #fff;
+	--sh: 0 12px 30px -20px rgba(27, 67, 50, .32);
+	width: min(1180px, 100%);
+	max-width: none;
+	min-height: 100vh;
+	padding: 24px max(16px, calc((100vw - 1180px) / 2)) 32px;
+	color: var(--text);
+}
+
+.admin-shell .logo i {
+	background: linear-gradient(135deg, #2d6a4f, #1b4332);
+	box-shadow: 0 5px 16px rgba(27, 67, 50, .2);
+}
+
+.admin-shell .brand-name {
+	color: var(--acc);
+}
+
+.admin-shell .admin-top {
+	padding-bottom: 17px;
+	border-color: var(--line);
+}
+
+.admin-shell .hero {
+	border: 0;
+	background:
+		radial-gradient(ellipse at 92% 8%, rgba(162, 202, 164, .22), transparent 34%),
+		linear-gradient(125deg, #153d2b, #1b553a 62%, #2d6a4f);
+	box-shadow: 0 18px 42px -26px rgba(18, 56, 37, .5);
+}
+
+.admin-shell .hero::before {
+	opacity: .18;
+}
+
+.admin-shell .hero .kick {
+	color: #d8e9d8;
+}
+
+.admin-shell .card,
+.admin-shell .admin-list,
+.admin-shell .result-instructions {
+	border-color: var(--line);
+	border-radius: 17px;
+	background: var(--s1);
+	box-shadow: var(--sh);
+}
+
+.admin-shell .admin-list {
+	padding: 17px;
+}
+
+.admin-shell .aform {
+	padding: 21px;
+}
+
+.admin-shell .admin-sections .btn {
+	border: 1px solid var(--line);
+	background: #fff;
+	color: #415449;
+}
+
+.admin-shell .admin-sections .btn.selected,
+.admin-shell .btn.primary {
+	border-color: var(--acc);
+	background: var(--acc);
+	color: #fff;
+}
+
+.admin-shell .admin-sections .btn.selected {
+	box-shadow: 0 5px 14px rgba(27, 67, 50, .16);
+}
+
+.admin-shell input,
+.admin-shell select,
+.admin-shell textarea {
+	border-color: #cbd9ce;
+	border-radius: 10px;
+	background: #fff;
+	color: var(--text);
+}
+
+.admin-shell input:focus,
+.admin-shell select:focus,
+.admin-shell textarea:focus {
+	border-color: #2d6a4f;
+	box-shadow: 0 0 0 3px rgba(45, 106, 79, .12);
+	outline: 0;
+}
+
+.admin-shell .admin-tip {
+	padding: 16px;
+	border-radius: 13px;
+	background: #f9fbf8;
+	box-shadow: none;
+}
+
+.admin-shell .rb {
+	background: #edf2eb;
+	color: #44554a;
+}
+
+.admin-shell .rb.won {
+	background: #dcefe0;
+	color: #1b6339;
+}
+
+.admin-shell .btn.danger {
+	border: 1px solid #efc8ce;
+	background: #fff6f6;
+	color: #a51f32;
+}
+
+.admin-shell .foot {
+	color: var(--mut);
+}
+
+@media (max-width: 520px) {
+	.admin-shell {
+		padding: 16px 12px 26px;
+	}
+
+	.admin-shell .aform,
+	.admin-shell .admin-list {
+		padding: 15px;
+	}
 	.field-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 	.admin-sections .btn{font-size:.8rem}
 	.footer-main{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(120px,1fr));gap:22px}
