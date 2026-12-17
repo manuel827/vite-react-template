@@ -663,6 +663,47 @@ function Footer() {
 	);
 }
 
+function ListPage({ page, loading, loadError, tips, editorialMatches, showResults, wins, accuracy, tipPaths }: {
+	page: string;
+	loading: boolean;
+	loadError: string;
+	tips: Tip[];
+	editorialMatches: EditorialMatch[];
+	showResults: boolean;
+	wins: number;
+	accuracy: string;
+	tipPaths: Map<string, string>;
+}) {
+	const heading = page === "/hoje" ? "Palpites de hoje" : page === "/amanha" ? "Palpites de amanhã" : "Resultados publicados";
+	const eyebrow = page === "/hoje" ? "JOGOS DE HOJE · ANGOLA" : page === "/amanha" ? "PRÓXIMOS JOGOS · ANGOLA" : "HISTÓRICO DE PALPITES";
+	const total = tips.length + editorialMatches.length;
+
+	return (
+		<>
+			<section className="seo-hero seo-list-hero">
+				<p className="seo-eyebrow">{eyebrow}</p>
+				<h1>{heading}</h1>
+			</section>
+			<section className="seo-section seo-list-section">
+				<div className="seo-list-heading">
+					<h2>{page === "/resultados" ? "Desempenho confirmado" : "Confrontos publicados"}</h2>
+					<span className="seo-list-count">{loading ? "…" : total} {total === 1 ? "jogo" : "jogos"}</span>
+				</div>
+				{showResults && <div className="seo-results-summary">
+					<div><strong data-results-count>{loading ? "—" : total}</strong><span>palpites resolvidos</span></div>
+					<div><strong data-results-rate>{loading ? "—" : accuracy}</strong><span>taxa de acerto · {wins} certos</span></div>
+				</div>}
+				{loading ? <p role="status">A carregar palpites publicados…</p> : loadError ? <p role="alert" className="seo-error">{loadError}</p> : total ? (
+					<div className="seo-match-list">
+						{tips.map((tip) => <SupabaseMatch key={tip.id} tip={tip} showResult={showResults} tipPath={tipPaths.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`} />)}
+						{editorialMatches.map((item) => <MatchCard key={item.slug} match={item} />)}
+					</div>
+				) : <p className="seo-empty">{page === "/resultados" ? "Ainda não há resultados confirmados." : "Ainda não há jogos publicados para esta data."}</p>}
+			</section>
+		</>
+	);
+}
+
 export default function SeoSite({ path }: { path: string }) {
 	const page = getSeoPage(path);
 	const [tips, setTips] = useState<Tip[]>([]);
@@ -745,7 +786,9 @@ export default function SeoSite({ path }: { path: string }) {
 	const isResults = path === "/resultados";
 	const editorialPageMatches = path === "/hoje" ? todayEditorial : path === "/amanha" ? tomorrowEditorial : editorialResults;
 	const wins = tips.filter((tip) => tip.result === "won").length;
-	const accuracy = tips.length ? `${Math.round((wins / tips.length) * 100)}%` : "—";
+	const totalResults = tips.length + editorialPageMatches.length;
+	const editorialWins = editorialPageMatches.filter((item) => item.resultado && /acert|won/i.test(item.resultado)).length;
+	const accuracy = totalResults ? `${Math.round(((wins + editorialWins) / totalResults) * 100)}%` : "—";
 	const tipPaths = cleanTipPaths(tips);
 
 	return (
@@ -755,31 +798,32 @@ export default function SeoSite({ path }: { path: string }) {
 			<main className="seo-main">
 				{countError && <p className="seo-error" role="alert">{countError}</p>}
 				{guide ? <GuidePage guide={guide} /> : match ? <GamePage match={match} /> : (
-					<>
+					isListPage ? <ListPage
+						page={path}
+						loading={loading}
+						loadError={loadError}
+						tips={tips}
+						editorialMatches={editorialPageMatches}
+						showResults={isResults}
+						wins={wins + editorialWins}
+						accuracy={accuracy}
+						tipPaths={tipPaths}
+					/> : <>
 						<section className="seo-hero">
 							<p className="seo-eyebrow">FUTEBOL · ANGOLA · 100% GRÁTIS</p>
 							<h1>{page.h1}</h1>
 							<p>{intro}</p>
-							{path === "/" && <p className="seo-hero-links"><Link to="/hoje">Ver palpites de hoje</Link><Link to="/guia-completo">Abrir guias práticos</Link></p>}
+							<p className="seo-hero-links"><Link to="/hoje">Ver palpites de hoje</Link><Link to="/guia-completo">Abrir guias práticos</Link></p>
 						</section>
-						{isListPage && <section className="seo-section"><h2>{path === "/hoje" ? "Jogos de hoje" : path === "/amanha" ? "Jogos de amanhã" : "Histórico de resultados"}</h2><p>{isResults ? "O histórico apresenta apenas palpites com resultado publicado; não são incluídos jogos pendentes na taxa de acerto." : "Os horários são apresentados na hora de Angola. Cada confronto publicado pode ser aberto para consultar a análise completa."}</p>
-							{isResults && <div className="seo-results-summary"><div><strong data-results-count>{loading ? "—" : tips.length}</strong><span>palpites resolvidos</span></div><div><strong data-results-rate>{loading ? "—" : accuracy}</strong><span>taxa de acerto</span></div></div>}
-							{loading ? <p role="status">A carregar palpites publicados…</p> : loadError ? <p role="alert" className="seo-error">{loadError}</p> : tips.length || editorialPageMatches.length ? (
-								<div className="seo-match-list">
-									{tips.map((tip) => <SupabaseMatch key={tip.id} tip={tip} showResult={isResults} tipPath={tipPaths.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`} />)}
-									{editorialPageMatches.map((item) => <MatchCard key={item.slug} match={item} />)}
-								</div>
-							) : <p className="seo-empty">Ainda não há {isResults ? "resultados confirmados" : "palpites publicados"} para esta data. Consulte novamente mais tarde.</p>}
-						</section>}
-						{path === "/" && <section className="seo-section"><h2>Palpites e resultados</h2><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje e jogos publicados</Link><Link to="/amanha">Palpites e jogos de amanhã</Link><Link to="/resultados">Resultados dos palpites de futebol</Link></div></section>}
+						<section className="seo-section"><h2>Palpites e resultados</h2><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje e jogos publicados</Link><Link to="/amanha">Palpites e jogos de amanhã</Link><Link to="/resultados">Resultados dos palpites de futebol</Link></div></section>
 						<section className="seo-section"><h2>Guias práticos de pagamentos e contas</h2><p>Consulte instruções gerais e confirme sempre os métodos, limites e dados na aplicação oficial da casa.</p><div className="seo-guide-grid">
-							{guideLinks.slice(0, path === "/" ? 8 : 4).map((item) => <Link key={item.path} to={item.path}>{item.label}<span>Guia passo a passo</span></Link>)}
+							{guideLinks.slice(0, 8).map((item) => <Link key={item.path} to={item.path}>{item.label}<span>Guia passo a passo</span></Link>)}
 						</div><Link className="seo-text-link" to="/guia-completo">Ver o guia completo para Angola</Link></section>
 						<section className="seo-section seo-note"><h2>Informação responsável</h2><p>Palpites são análises, não certezas. Não aposte dinheiro essencial e respeite a idade mínima e a legislação aplicável.</p><Link to="/comparacao">Comparar ElephantBet, PremierBet e BantuBet</Link></section>
 					</>
 				)}
 			</main>
-			<Footer />
+			{!isListPage && <Footer />}
 			<BottomNav todayCount={todayCount} tomorrowCount={tomorrowCount} path={path} />
 		</div>
 	);

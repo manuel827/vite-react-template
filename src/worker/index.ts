@@ -24,6 +24,20 @@ type PublicTip = {
 	score: string | null;
 };
 
+type EditorialMatch = {
+	slug: string;
+	timeA: string;
+	timeB: string;
+	liga: string;
+	dataHora: string;
+	mercado: string;
+	odd: number;
+	analise: string;
+	resultado?: string;
+};
+
+const staticMatches = editorialMatches as EditorialMatch[];
+
 export const app = new Hono<{ Bindings: WorkerBindings }>();
 
 app.get("/api/", (c) => c.json({ name: "Cloudflare" }));
@@ -199,6 +213,22 @@ ${tip.analysis ? `<p class="seo-match-analysis">${escapeHtml(tip.analysis)}</p>`
 </article>`;
 }
 
+function renderEditorialListMatch(match: EditorialMatch, showResult: boolean) {
+	const resultIsWin = /acert|won/i.test(match.resultado ?? "");
+	const kickoff = new Intl.DateTimeFormat("pt-AO", {
+		timeZone: "Africa/Luanda",
+		hour: "2-digit",
+		minute: "2-digit",
+	}).format(new Date(match.dataHora));
+	return `<article class="seo-match-card">
+<div class="seo-match-top"><span class="seo-match-league">${escapeHtml(match.liga)}</span><time>${escapeHtml(match.dataHora.slice(0, 10))} · ${escapeHtml(kickoff)}</time></div>
+<h2><a href="/palpite/${encodeURIComponent(match.slug)}"><span>${escapeHtml(match.timeA)}</span><em>VS</em><span>${escapeHtml(match.timeB)}</span></a></h2>
+<div class="seo-pick-row"><div><small>PALPITE</small><strong class="seo-pick-text">${escapeHtml(match.mercado)}</strong></div>${showResult ? `<div class="seo-outcome ${resultIsWin ? "won" : "lost"}"><small>RESULTADO</small><strong>${escapeHtml(match.resultado ?? "")}</strong></div>` : `<div class="seo-odd"><small>ODD</small><strong>${Number(match.odd).toFixed(2)}</strong></div>`}</div>
+<p class="seo-match-analysis">${escapeHtml(match.analise)}</p>
+<a class="seo-card-link" href="/palpite/${encodeURIComponent(match.slug)}">Abrir análise completa <span aria-hidden="true">→</span></a>
+</article>`;
+}
+
 async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
 	const path = c.req.path.replace(/\/$/, "");
 	try {
@@ -210,18 +240,32 @@ async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
 		]);
 		if (!assetResponse.ok) throw new Error(`Static page asset unavailable (${assetResponse.status}).`);
 		let html = await assetResponse.text();
-		const todayCount = publishedTips.filter((tip) => tip.match_date === dateInLuanda()).length;
-		const tomorrowCount = publishedTips.filter((tip) => tip.match_date === dateInLuanda(1)).length;
+		const todayDate = dateInLuanda();
+		const tomorrowDate = dateInLuanda(1);
+		const todayCount = publishedTips.filter((tip) => tip.match_date === todayDate).length
+			+ staticMatches.filter((match) => match.dataHora.startsWith(todayDate)).length;
+		const tomorrowCount = publishedTips.filter((tip) => tip.match_date === tomorrowDate).length
+			+ staticMatches.filter((match) => match.dataHora.startsWith(tomorrowDate)).length;
+		const editorialForPage = staticMatches.filter((match) => path === "/resultados"
+			? Boolean(match.resultado && !/^pendente$/i.test(match.resultado))
+			: match.dataHora.startsWith(date));
+		const editorialWins = editorialForPage.filter((match) => /acert|won/i.test(match.resultado ?? "")).length;
 		html = html.replace(/(<a[^>]*data-count="today"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${todayCount}$2`);
 		html = html.replace(/(<a[^>]*data-count="tomorrow"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${tomorrowCount}$2`);
 		if (path === "/resultados") {
-			const wins = tips.filter((tip) => tip.result === "won").length;
-			const accuracy = tips.length ? `${Math.round((wins / tips.length) * 100)}%` : "—";
-			html = html.replace(/(<strong data-results-count(?:="true")?>)[^<]*/, `$1${tips.length}`);
+			const wins = tips.filter((tip) => tip.result === "won").length + editorialWins;
+			const totalResults = tips.length + editorialForPage.length;
+			const accuracy = totalResults ? `${Math.round((wins / totalResults) * 100)}%` : "—";
+			html = html.replace(/(<strong data-results-count(?:="true")?>)[^<]*/, `$1${totalResults}`);
 			html = html.replace(/(<strong data-results-rate(?:="true")?>)[^<]*/, `$1${accuracy}`);
 		}
+		const totalMatches = tips.length + editorialForPage.length;
+		html = html.replace(/(<span class="seo-list-count">)[\s\S]*?(<\/span>)/, `$1${totalMatches} ${totalMatches === 1 ? "jogo" : "jogos"}$2`);
 		const tipPathsById = new Map(tipPaths(publishedTips).map((entry) => [entry.tip.id, entry.path]));
-		const matchMarkup = tips.map((tip) => renderListMatch(tip, path === "/resultados", tipPathsById.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`)).join("");
+		const matchMarkup = [
+			...tips.map((tip) => renderListMatch(tip, path === "/resultados", tipPathsById.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`)),
+			...editorialForPage.map((match) => renderEditorialListMatch(match, path === "/resultados")),
+		].join("");
 		const statusPlaceholder = '<p role="status">A carregar palpites publicados…</p>';
 		if (html.includes(statusPlaceholder)) {
 			html = html.replace(statusPlaceholder, matchMarkup
@@ -330,7 +374,7 @@ app.get("/palpite/:slug", async (c) => {
 <meta property="og:description" content="${safeDescription}"><meta property="og:url" content="${escapeHtml(canonicalUrl)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${safeTitle}">
 <meta name="twitter:description" content="${safeDescription}">
-${stylesheetTag}<title>${safeTitle}</title></head>
+${stylesheetTag}<title>${safeTitle}</title><script>(function(s){s.dataset.zone='12217796',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script></head>
 <body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><span class="seo-brand-mark" aria-hidden="true">⚽</span><span class="seo-brand-copy"><strong>SOCCER-PALPITES</strong><small>Futebol em Angola</small></span><span class="seo-free-badge">100% grátis</span></a></header>
 <aside class="seo-ad" aria-label="Espaço publicitário"><script>(function(s){s.dataset.zone='12217647',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script></aside><main class="seo-main"><article class="seo-article">
 <p class="seo-breadcrumb"><a href="/">Início</a> / <a href="/hoje">Palpites de hoje</a> / ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</p>
