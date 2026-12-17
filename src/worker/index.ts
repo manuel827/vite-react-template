@@ -249,16 +249,8 @@ async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
 		const editorialForPage = staticMatches.filter((match) => path === "/resultados"
 			? Boolean(match.resultado && !/^pendente$/i.test(match.resultado))
 			: match.dataHora.startsWith(date));
-		const editorialWins = editorialForPage.filter((match) => /acert|won/i.test(match.resultado ?? "")).length;
-		html = html.replace(/(<a[^>]*data-count="today"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${todayCount}$2`);
-		html = html.replace(/(<a[^>]*data-count="tomorrow"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${tomorrowCount}$2`);
-		if (path === "/resultados") {
-			const wins = tips.filter((tip) => tip.result === "won").length + editorialWins;
-			const totalResults = tips.length + editorialForPage.length;
-			const accuracy = totalResults ? `${Math.round((wins / totalResults) * 100)}%` : "—";
-			html = html.replace(/(<strong data-results-count(?:="true")?>)[^<]*/, `$1${totalResults}`);
-			html = html.replace(/(<strong data-results-rate(?:="true")?>)[^<]*/, `$1${accuracy}`);
-		}
+		html = html.replace(/(<a[^>]*data-count="today"[^>]*>[\s\S]*?<b[^>]*>)[^<]*(<\/b>)/, `$1${todayCount}$2`);
+		html = html.replace(/(<a[^>]*data-count="tomorrow"[^>]*>[\s\S]*?<b[^>]*>)[^<]*(<\/b>)/, `$1${tomorrowCount}$2`);
 		const totalMatches = tips.length + editorialForPage.length;
 		html = html.replace(/(<span class="seo-list-count">)[\s\S]*?(<\/span>)/, `$1${totalMatches} ${totalMatches === 1 ? "jogo" : "jogos"}$2`);
 		const tipPathsById = new Map(tipPaths(publishedTips).map((entry) => [entry.tip.id, entry.path]));
@@ -285,6 +277,16 @@ async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
 app.get("/hoje", renderPublicList);
 app.get("/amanha", renderPublicList);
 app.get("/resultados", renderPublicList);
+
+function renderBottomNav(todayCount: number, tomorrowCount: number) {
+	return `<nav class="seo-bottom-nav" aria-label="Navegação inferior">
+<a class="seo-bottom-link" href="/"><span class="seo-bottom-icon" aria-hidden="true"><span>⌂</span></span><span class="seo-bottom-label">Início</span></a>
+<a class="seo-bottom-link" href="/hoje"><span class="seo-bottom-icon"><span aria-hidden="true">⚽</span><b class="seo-bottom-count">${todayCount}</b></span><span class="seo-bottom-label">Hoje</span></a>
+<a class="seo-bottom-link" href="/amanha"><span class="seo-bottom-icon"><span aria-hidden="true">▦</span><b class="seo-bottom-count">${tomorrowCount}</b></span><span class="seo-bottom-label">Amanhã</span></a>
+<a class="seo-bottom-link" href="/resultados"><span class="seo-bottom-icon" aria-hidden="true"><span>✓</span></span><span class="seo-bottom-label">Resultados</span></a>
+<a class="seo-direct" href="https://uplcm.com/4/12217803" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a>
+</nav>`;
+}
 
 function matchPageTitle(home: string, away: string) {
 	let title = `Palpite ${home} vs ${away}: Análise e Prognóstico | Angola`;
@@ -315,7 +317,9 @@ app.get("/sitemap.xml", async (c) => {
 		const urls = paths
 			.map((path) => {
 				const changefreq = ["/hoje", "/amanha", "/resultados"].includes(path) ? "daily" : "weekly";
-				const priority = path === "/" ? "1.0" : ["/hoje", "/resultados"].includes(path) ? "0.9" : "0.7";
+				const priority = path === "/" ? "1.0"
+					: ["/hoje", "/amanha", "/resultados"].includes(path) ? "0.9"
+						: ["/guia-completo", "/comparacao"].includes(path) ? "0.8" : "0.7";
 				return `\t<url><loc>${escapeXml(`https://soccerpalpites.com${path}`)}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
 			})
 			.join("\n");
@@ -348,6 +352,12 @@ app.get("/palpite/:slug", async (c) => {
 		if (!match) return c.env.ASSETS.fetch(c.req.raw);
 		const tip = await getPublishedTip(c.env, match.tip.id);
 		if (!tip) return c.env.ASSETS.fetch(c.req.raw);
+		const todayDate = dateInLuanda();
+		const tomorrowDate = dateInLuanda(1);
+		const todayCount = tips.filter((item) => item.match_date === todayDate).length
+			+ staticMatches.filter((item) => item.dataHora.startsWith(todayDate)).length;
+		const tomorrowCount = tips.filter((item) => item.match_date === tomorrowDate).length
+			+ staticMatches.filter((item) => item.dataHora.startsWith(tomorrowDate)).length;
 
 		const canonicalUrl = `https://soccerpalpites.com/palpite/${slug}`;
 		const title = matchPageTitle(tip.home_team, tip.away_team);
@@ -385,7 +395,7 @@ ${stylesheetTag}<title>${safeTitle}</title><script>(function(s){s.dataset.zone='
 <h2>Onde consultar métodos de pagamento</h2><div class="seo-related"><a href="/depositar-elephantbet">Depósitos ElephantBet</a><a href="/depositar-premierbet">Depósitos PremierBet</a><a href="/depositar-bantubet">Depósitos BantuBet</a></div>
 <h2>Resultado</h2><p>${outcome}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p><p><a href="/hoje">Ver palpites de hoje</a> · <a href="/resultados">Consultar resultados publicados</a></p>
 <p class="seo-disclaimer">Conteúdo apenas informativo. Não há garantia de resultado; aposte com responsabilidade e dentro dos seus limites.</p>
-</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo. <a href="/admin">Área do administrador</a></footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-bottom-link" href="/resultados">✓<span>Resultados</span></a><a class="seo-direct" href="https://uplcm.com/4/12217803" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a></nav></div></body></html>`;
+</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo. <a href="/admin">Área do administrador</a></footer>${renderBottomNav(todayCount, tomorrowCount)}</div></body></html>`;
 		return c.html(html, 200, { "Cache-Control": "public, max-age=300" });
 	} catch (error) {
 		console.error("Unable to render clean published tip page:", error);

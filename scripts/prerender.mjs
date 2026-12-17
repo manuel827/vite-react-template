@@ -117,7 +117,9 @@ try {
 	}
 
 	const sitemapUrls = routes.map((path) => {
-		const priority = path === "/" ? "1.0" : ["/hoje", "/resultados"].includes(path) ? "0.9" : "0.7";
+		const priority = path === "/" ? "1.0"
+			: ["/hoje", "/amanha", "/resultados"].includes(path) ? "0.9"
+				: ["/guia-completo", "/comparacao"].includes(path) ? "0.8" : "0.7";
 		const changefreq = ["/hoje", "/amanha", "/resultados"].includes(path) ? "daily" : "weekly";
 		return `  <url><loc>${escapeXml(`${origin}${path}`)}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
 	}).join("\n");

@@ -223,8 +223,8 @@ const guides: Guide[] = [
 	},
 	{
 		path: "/fichas-rapidas",
-		title: "Fichas Rápidas e Pagamento em Agentes em Angola",
-		description: "Entenda o fluxo geral das fichas rápidas e pagamentos em agentes, confirme o operador e evite entregar dinheiro sem validar a ficha.",
+		title: "Fichas Rápidas em Angola: Guia para Validar Fichas",
+		description: "Guia de ficha rápida em Angola: confirme validade, operador e agente; veja como verificar opções nas contas ElephantBet, PremierBet e BantuBet.",
 		h1: "Fichas rápidas: como confirmar antes de pagar",
 		intro: "Uma ficha rápida pode permitir preparar uma aposta e pagar num agente participante, quando essa opção está activa. Confirme o operador, o prazo e os detalhes da ficha antes de entregar dinheiro.",
 		steps: [
@@ -235,6 +235,7 @@ const guides: Guide[] = [
 		],
 		facts: [
 			{ title: "Zone", text: "A disponibilidade e o nome do serviço variam por casa e localização. Verifique a opção na aplicação e nos canais oficiais." },
+			{ title: "BantuBet", text: "Confirme na sua conta BantuBet se a ficha rápida ou o pagamento em agente está disponível; não aplique instruções de outra casa." },
 			{ title: "Sem garantia", text: "A validação de uma ficha confirma a operação, não o resultado desportivo." },
 		],
 		tips: ["Confira o código e o valor antes de pagar.", "Guarde o talão ou comprovativo.", "Peça ajuda ao suporte da casa se o pagamento não for reconhecido."],
@@ -359,8 +360,8 @@ const guides: Guide[] = [
 const mainPages = [
 	{
 		path: "/",
-		title: "Palpites de Hoje e Guias de Apostas em Angola",
-		description: "Palpites de futebol grátis em Angola, jogos de hoje, análises e resultados. Consulte guias práticos de ElephantBet, PremierBet e BantuBet.",
+		title: "Palpites de Hoje e Fichas Rápidas em Angola",
+		description: "Palpites grátis, palpites de hoje e resultados dos jogos em Angola. Guias de fichas rápidas ElephantBet, PremierBet e BantuBet.",
 		h1: "Palpites de futebol grátis e guias práticos em Angola",
 		intro: "Acompanhe palpites de futebol, jogos de hoje e resultados com informação clara. O Soccer-Palpites também reúne guias práticos sobre contas e pagamentos nas casas usadas em Angola.",
 	},
@@ -381,9 +382,9 @@ const mainPages = [
 	{
 		path: "/resultados",
 		title: "Resultados de Palpites de Futebol | Soccer-Palpites",
-		description: "Consulte resultados dos palpites de futebol e o histórico publicado. A taxa de acerto considera apenas jogos encerrados com resultado confirmado.",
+		description: "Consulte os resultados dos palpites de futebol e o histórico publicado. Veja o desfecho confirmado de cada confronto e abra a análise original.",
 		h1: "Resultados dos palpites de futebol",
-		intro: "Esta página reúne os resultados confirmados dos palpites publicados. A taxa de acerto é calculada apenas sobre palpites resolvidos e não prevê resultados futuros.",
+		intro: "Esta página reúne os resultados confirmados dos palpites publicados. Cada confronto apresenta o desfecho registado e uma ligação para a análise original.",
 	},
 ];
 
@@ -417,7 +418,10 @@ export function getSeoPage(path: string) {
 export function seoMetadata(path: string) {
 	const page = getSeoPage(path);
 	if (!page) return undefined;
-	const title = page.kind === "match" ? matchTitle(page.match.timeA, page.match.timeB) : page.title.length < 50 ? `${page.title} | Angola` : page.title;
+	const shortTitle = page.title.replace(/(?: em Angola| \| Angola)$/, "");
+	const title = page.kind === "match" ? matchTitle(page.match.timeA, page.match.timeB)
+		: page.title.length >= 50 ? page.title
+			: `${shortTitle}${shortTitle === page.title ? " | Angola" : " | Soccer-Palpites"}`;
 	const description = descriptionLength(page.description);
 	return {
 		title,
@@ -520,13 +524,14 @@ export function AdSpace() {
 	);
 }
 
-function BottomNav({ todayCount, tomorrowCount, path }: { todayCount: number; tomorrowCount: number; path: string }) {
+function BottomNav({ todayCount, tomorrowCount, path }: { todayCount: number | null; tomorrowCount: number | null; path: string }) {
+	const renderCount = (count: number | null) => count === null ? "" : count;
 	return (
 		<nav className="seo-bottom-nav" aria-label="Navegação inferior">
-			<Link to="/" className={`seo-bottom-link${path === "/" ? " active" : ""}`}><span aria-hidden="true">⌂</span>Início</Link>
-			<Link to="/hoje" className={`seo-bottom-link${path === "/hoje" ? " active" : ""}`} data-count="today"><span aria-hidden="true">⚽</span>Hoje <b>{todayCount}</b></Link>
-			<Link to="/amanha" className={`seo-bottom-link${path === "/amanha" ? " active" : ""}`} data-count="tomorrow"><span aria-hidden="true">▦</span>Amanhã <b>{tomorrowCount}</b></Link>
-			<Link to="/resultados" className={`seo-bottom-link${path === "/resultados" ? " active" : ""}`}><span aria-hidden="true">✓</span>Resultados</Link>
+			<Link to="/" className={`seo-bottom-link${path === "/" ? " active" : ""}`}><span className="seo-bottom-icon" aria-hidden="true"><span>⌂</span></span><span className="seo-bottom-label">Início</span></Link>
+			<Link to="/hoje" className={`seo-bottom-link${path === "/hoje" ? " active" : ""}`} data-count="today"><span className="seo-bottom-icon"><span aria-hidden="true">⚽</span><b className="seo-bottom-count">{renderCount(todayCount)}</b></span><span className="seo-bottom-label">Hoje</span></Link>
+			<Link to="/amanha" className={`seo-bottom-link${path === "/amanha" ? " active" : ""}`} data-count="tomorrow"><span className="seo-bottom-icon"><span aria-hidden="true">▦</span><b className="seo-bottom-count">{renderCount(tomorrowCount)}</b></span><span className="seo-bottom-label">Amanhã</span></Link>
+			<Link to="/resultados" className={`seo-bottom-link${path === "/resultados" ? " active" : ""}`}><span className="seo-bottom-icon" aria-hidden="true"><span>✓</span></span><span className="seo-bottom-label">Resultados</span></Link>
 			<a href="https://uplcm.com/4/12217803" className="seo-direct" aria-label="Abrir Direct Link" title="Direct Link" target="_blank" rel="noopener noreferrer">→</a>
 		</nav>
 	);
@@ -663,15 +668,13 @@ function Footer() {
 	);
 }
 
-function ListPage({ page, loading, loadError, tips, editorialMatches, showResults, wins, accuracy, tipPaths }: {
+function ListPage({ page, loading, loadError, tips, editorialMatches, showResults, tipPaths }: {
 	page: string;
 	loading: boolean;
 	loadError: string;
 	tips: Tip[];
 	editorialMatches: EditorialMatch[];
 	showResults: boolean;
-	wins: number;
-	accuracy: string;
 	tipPaths: Map<string, string>;
 }) {
 	const heading = page === "/hoje" ? "Palpites de hoje" : page === "/amanha" ? "Palpites de amanhã" : "Resultados publicados";
@@ -686,13 +689,9 @@ function ListPage({ page, loading, loadError, tips, editorialMatches, showResult
 			</section>
 			<section className="seo-section seo-list-section">
 				<div className="seo-list-heading">
-					<h2>{page === "/resultados" ? "Desempenho confirmado" : "Confrontos publicados"}</h2>
+					<h2>{page === "/resultados" ? "Resultados dos jogos publicados" : "Confrontos publicados"}</h2>
 					<span className="seo-list-count">{loading ? "…" : total} {total === 1 ? "jogo" : "jogos"}</span>
 				</div>
-				{showResults && <div className="seo-results-summary">
-					<div><strong data-results-count>{loading ? "—" : total}</strong><span>palpites resolvidos</span></div>
-					<div><strong data-results-rate>{loading ? "—" : accuracy}</strong><span>taxa de acerto · {wins} certos</span></div>
-				</div>}
 				{loading ? <p role="status">A carregar palpites publicados…</p> : loadError ? <p role="alert" className="seo-error">{loadError}</p> : total ? (
 					<div className="seo-match-list">
 						{tips.map((tip) => <SupabaseMatch key={tip.id} tip={tip} showResult={showResults} tipPath={tipPaths.get(tip.id) ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`} />)}
@@ -712,8 +711,8 @@ export default function SeoSite({ path }: { path: string }) {
 	const todayDate = useMemo(() => angolaDate(), []);
 	const tomorrowDate = useMemo(() => angolaDate(1), []);
 	const [counts, setCounts] = useState({
-		today: editorialMatches.filter((tip) => tip.dataHora.startsWith(todayDate)).length,
-		tomorrow: editorialMatches.filter((tip) => tip.dataHora.startsWith(tomorrowDate)).length,
+		today: supabase ? null : editorialMatches.filter((tip) => tip.dataHora.startsWith(todayDate)).length,
+		tomorrow: supabase ? null : editorialMatches.filter((tip) => tip.dataHora.startsWith(tomorrowDate)).length,
 	});
 	const [countError, setCountError] = useState("");
 	const dateOffset = path === "/amanha" ? 1 : 0;
@@ -785,10 +784,6 @@ export default function SeoSite({ path }: { path: string }) {
 	const isListPage = ["/hoje", "/amanha", "/resultados"].includes(path);
 	const isResults = path === "/resultados";
 	const editorialPageMatches = path === "/hoje" ? todayEditorial : path === "/amanha" ? tomorrowEditorial : editorialResults;
-	const wins = tips.filter((tip) => tip.result === "won").length;
-	const totalResults = tips.length + editorialPageMatches.length;
-	const editorialWins = editorialPageMatches.filter((item) => item.resultado && /acert|won/i.test(item.resultado)).length;
-	const accuracy = totalResults ? `${Math.round(((wins + editorialWins) / totalResults) * 100)}%` : "—";
 	const tipPaths = cleanTipPaths(tips);
 
 	return (
@@ -805,21 +800,26 @@ export default function SeoSite({ path }: { path: string }) {
 						tips={tips}
 						editorialMatches={editorialPageMatches}
 						showResults={isResults}
-						wins={wins + editorialWins}
-						accuracy={accuracy}
 						tipPaths={tipPaths}
 					/> : <>
-						<section className="seo-hero">
-							<p className="seo-eyebrow">FUTEBOL · ANGOLA · 100% GRÁTIS</p>
+						<section className="seo-home-intro">
+							<p className="seo-eyebrow">SOCCERPALPITES · FUTEBOL EM ANGOLA · 100% GRÁTIS</p>
 							<h1>{page.h1}</h1>
 							<p>{intro}</p>
-							<p className="seo-hero-links"><Link to="/hoje">Ver palpites de hoje</Link><Link to="/guia-completo">Abrir guias práticos</Link></p>
+							<div className="seo-home-actions"><Link className="seo-home-primary" to="/hoje">Ver palpites de hoje <span aria-hidden="true">→</span></Link><Link className="seo-home-secondary" to="/guia-completo">Explorar guias práticos</Link></div>
+							<div className="seo-home-highlights"><span>Análises gratuitas</span><span>Jogos de hoje e amanhã</span><span>Guias para Angola</span></div>
 						</section>
-						<section className="seo-section"><h2>Palpites e resultados</h2><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje e jogos publicados</Link><Link to="/amanha">Palpites e jogos de amanhã</Link><Link to="/resultados">Resultados dos palpites de futebol</Link></div></section>
-						<section className="seo-section"><h2>Guias práticos de pagamentos e contas</h2><p>Consulte instruções gerais e confirme sempre os métodos, limites e dados na aplicação oficial da casa.</p><div className="seo-guide-grid">
-							{guideLinks.slice(0, 8).map((item) => <Link key={item.path} to={item.path}>{item.label}<span>Guia passo a passo</span></Link>)}
-						</div><Link className="seo-text-link" to="/guia-completo">Ver o guia completo para Angola</Link></section>
-						<section className="seo-section seo-note"><h2>Informação responsável</h2><p>Palpites são análises, não certezas. Não aposte dinheiro essencial e respeite a idade mínima e a legislação aplicável.</p><Link to="/comparacao">Comparar ElephantBet, PremierBet e BantuBet</Link></section>
+						<section className="seo-section seo-home-destinations"><h2>Palpites de hoje, jogos e resultados</h2><p>Acompanhe os jogos de hoje, prepare-se para amanhã e consulte resultados dos jogos com análise em português de Angola.</p><div className="seo-quick-links"><Link to="/hoje">Palpites de hoje <span>Confrontos e prognósticos publicados</span></Link><Link to="/amanha">Jogos de amanhã <span>Veja os próximos palpites</span></Link><Link to="/resultados">Resultados dos jogos <span>Histórico dos palpites publicados</span></Link></div></section>
+						<section className="seo-section seo-keyword-hub"><h2>Fichas rápidas e guias para apostar em Angola</h2><p>Procura uma ficha rápida ou quer saber como confirmar pagamentos? Consulte instruções práticas e confirme sempre a disponibilidade, os limites e os dados na conta oficial.</p><div className="seo-guide-grid">
+							<Link to="/fichas-rapidas">Ficha rápida: guia geral em Angola<span>Como validar operador, código e pagamento</span></Link>
+							<Link to="/fichas-zone-elephant">Fichas rápidas ElephantBet<span>Passos e cuidados com a opção Zone</span></Link>
+							<Link to="/fichas-zone-premier">Fichas rápidas PremierBet<span>Confirme o serviço e o agente participante</span></Link>
+							<Link to="/fichas-rapidas">Fichas rápidas BantuBet<span>Como confirmar as opções disponíveis na conta</span></Link>
+						</div><p>Se pesquisou “bater ficha BeSoccer”, use esta página para encontrar análises independentes de futebol. Soccer-Palpites não é afiliado ao BeSoccer nem recebe apostas ou pagamentos.</p></section>
+						<section className="seo-section seo-home-guides"><h2>Mais guias práticos: contas e pagamentos</h2><p>Veja como criar e verificar uma conta, comparar casas e consultar métodos como Multicaixa e Unitel Money. Os nomes, limites e referências podem mudar; confirme os dados na aplicação.</p><div className="seo-guide-grid">
+							{guideLinks.filter((item) => !item.path.startsWith("/fichas")).slice(0, 6).map((item) => <Link key={item.path} to={item.path}>{item.label}<span>Guia passo a passo</span></Link>)}
+						</div><Link className="seo-text-link" to="/guia-completo">Ver todos os guias para Angola</Link></section>
+						<section className="seo-section seo-note"><h2>Palpites informativos e jogo responsável</h2><p>Um palpite de futebol é uma análise, não uma certeza. Não aposte dinheiro essencial, respeite a idade mínima e consulte as regras aplicáveis em Angola.</p><Link to="/comparacao">Comparar ElephantBet, PremierBet e BantuBet</Link></section>
 					</>
 				)}
 			</main>
