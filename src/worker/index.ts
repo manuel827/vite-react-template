@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import editorialMatches from "../../data/palpites.json";
 
 type WorkerBindings = Env & {
 	ASSETS: { fetch: typeof fetch };
@@ -27,19 +28,49 @@ export const app = new Hono<{ Bindings: WorkerBindings }>();
 
 app.get("/api/", (c) => c.json({ name: "Cloudflare" }));
 
-const publicPaths = [
+const staticArticlePaths = [
 	"/",
-	"/palpites-de-amanha",
+	"/hoje",
+	"/amanha",
 	"/resultados",
-	"/sobre-nos",
-	"/termos-de-uso",
+	"/guia-completo",
+	"/comparacao",
+	"/criar-conta",
+	"/verificar-conta",
+	"/depositar-elephantbet",
+	"/depositar-premierbet",
+	"/depositar-bantubet",
+	"/levantar-elephantbet",
+	"/levantar-premierbet",
+	"/levantar-bantubet",
+	"/levantamento-recusado",
+	"/fichas-rapidas",
+	"/fichas-zone-elephant",
+	"/fichas-zone-premier",
+	"/metodos-pagamento",
+	"/unitel-money",
+	"/limites-depositos",
+	"/como-levantar",
+	...(editorialMatches as { slug: string }[]).map((match) => `/palpite/${match.slug}`),
 ];
 
 const slugify = (value: string) =>
 	value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const tipPath = (tip: Pick<PublicTip, "id" | "home_team" | "away_team">) =>
-	`/palpite/${tip.id}/${slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo"}`;
+type PublishedTipSlug = Pick<PublicTip, "id" | "home_team" | "away_team" | "match_date">;
+
+const tipPaths = (tips: PublishedTipSlug[]) => {
+	const baseCounts = new Map<string, number>();
+	for (const tip of tips) {
+		const base = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
+		baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
+	}
+	return tips.map((tip) => {
+		const base = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
+		const uniqueSlug = (baseCounts.get(base) ?? 0) > 1 ? `${base}-${slugify(tip.match_date)}` : base;
+		return { tip, path: `/palpite/${uniqueSlug}` };
+	});
+};
 
 const escapeHtml = (value: string) =>
 	value.replace(/[&<>"']/g, (character) => ({
@@ -69,13 +100,13 @@ function supabaseConfig(env: WorkerBindings) {
 async function getPublishedTips(env: WorkerBindings) {
 	const config = supabaseConfig(env);
 	if (!config) throw new Error("Supabase Worker bindings are missing.");
-	const tips: Pick<PublicTip, "id" | "home_team" | "away_team">[] = [];
+	const tips: PublishedTipSlug[] = [];
 	const pageSize = 1000;
 	for (let offset = 0; ; offset += pageSize) {
 		const endpoint = new URL("/rest/v1/tips", config.url);
-		endpoint.searchParams.set("select", "id,home_team,away_team");
+		endpoint.searchParams.set("select", "id,home_team,away_team,match_date");
 		endpoint.searchParams.set("published", "eq.true");
-		endpoint.searchParams.set("order", "id.asc");
+		endpoint.searchParams.set("order", "match_date.desc,id.asc");
 		const response = await fetch(endpoint, {
 			headers: {
 				apikey: config.key,
@@ -84,7 +115,7 @@ async function getPublishedTips(env: WorkerBindings) {
 			},
 		});
 		if (!response.ok) throw new Error(`Supabase sitemap query failed (${response.status}).`);
-		const page = await response.json() as Pick<PublicTip, "id" | "home_team" | "away_team">[];
+		const page = await response.json() as PublishedTipSlug[];
 		tips.push(...page);
 		if (page.length < pageSize || tips.length >= 50_000) break;
 	}
@@ -107,18 +138,144 @@ async function getPublishedTip(env: WorkerBindings, id: string) {
 	return tips[0] ?? null;
 }
 
+async function getPublishedPageTips(env: WorkerBindings, path: string, date: string) {
+	const config = supabaseConfig(env);
+	if (!config) throw new Error("Supabase Worker bindings are missing.");
+	const tips: PublicTip[] = [];
+	const pageSize = 1000;
+	for (let offset = 0; ; offset += pageSize) {
+		const endpoint = new URL("/rest/v1/tips", config.url);
+		endpoint.searchParams.set("select", "id,league,match_date,kickoff,home_team,away_team,pick,odds,confidence,analysis,result,score");
+		endpoint.searchParams.set("published", "eq.true");
+		if (path === "/resultados") {
+			endpoint.searchParams.set("result", "neq.pending");
+			endpoint.searchParams.set("order", "match_date.desc,kickoff.desc");
+		} else {
+			endpoint.searchParams.set("match_date", `eq.${date}`);
+			endpoint.searchParams.set("order", "kickoff.asc");
+		}
+		const response = await fetch(endpoint, {
+			headers: {
+				apikey: config.key,
+				Authorization: `Bearer ${config.key}`,
+				Range: `${offset}-${offset + pageSize - 1}`,
+			},
+		});
+		if (!response.ok) throw new Error(`Supabase public tips query failed (${response.status}).`);
+		const pageOfTips = await response.json() as PublicTip[];
+		tips.push(...pageOfTips);
+		if (pageOfTips.length < pageSize || tips.length >= 50_000) break;
+	}
+	return tips;
+}
+
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-AO", {
 	day: "2-digit",
 	month: "long",
 	year: "numeric",
 }).format(new Date(`${value}T12:00:00`));
 
+function dateInLuanda(offset = 0) {
+	const parts = new Intl.DateTimeFormat("en-CA", {
+		timeZone: "Africa/Luanda",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(new Date());
+	const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+	const date = new Date(`${values.year}-${values.month}-${values.day}T12:00:00Z`);
+	date.setUTCDate(date.getUTCDate() + offset);
+	return date.toISOString().slice(0, 10);
+}
+
+function renderListMatch(tip: PublicTip, showResult: boolean) {
+	const tipSlug = slugify(`${tip.home_team}-vs-${tip.away_team}`) || "jogo";
+	const tipUrl = `/palpite/${tip.id}/${tipSlug}`;
+	const result = tip.result === "won" ? "Acertou" : "Falhou";
+	return `<article class="seo-match-card">
+<p class="seo-match-meta">${escapeHtml(tip.league)} · ${escapeHtml(tip.match_date)} · ${escapeHtml(tip.kickoff.slice(0, 5))}</p>
+<h2><a href="${tipUrl}">${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</a></h2>
+<p><strong>Palpite:</strong> ${escapeHtml(tip.pick)}${showResult ? "" : ` · Odd ${Number(tip.odds).toFixed(2)}`}</p>
+${showResult ? `<p class="seo-result"><strong>Resultado:</strong> ${result}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p>` : ""}
+${tip.analysis ? `<p>${escapeHtml(tip.analysis)}</p>` : ""}
+<a class="seo-text-link" href="${tipUrl}">Ver análise e prognóstico</a>
+</article>`;
+}
+
+async function renderPublicList(c: Context<{ Bindings: WorkerBindings }>) {
+	const path = c.req.path.replace(/\/$/, "");
+	try {
+		const date = dateInLuanda(path === "/amanha" ? 1 : 0);
+		const [tips, publishedTips, assetResponse] = await Promise.all([
+			getPublishedPageTips(c.env, path, date),
+			getPublishedTips(c.env),
+			c.env.ASSETS.fetch(new Request(new URL(path, c.req.url))),
+		]);
+		if (!assetResponse.ok) throw new Error(`Static page asset unavailable (${assetResponse.status}).`);
+		let html = await assetResponse.text();
+		const todayCount = publishedTips.filter((tip) => tip.match_date === dateInLuanda()).length;
+		const tomorrowCount = publishedTips.filter((tip) => tip.match_date === dateInLuanda(1)).length;
+		html = html.replace(/(<a[^>]*data-count="today"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${todayCount}$2`);
+		html = html.replace(/(<a[^>]*data-count="tomorrow"[^>]*>[\s\S]*?<b>)\d+(<\/b>)/, `$1${tomorrowCount}$2`);
+		if (path === "/resultados") {
+			const wins = tips.filter((tip) => tip.result === "won").length;
+			const accuracy = tips.length ? `${Math.round((wins / tips.length) * 100)}%` : "—";
+			html = html.replace(/(<strong data-results-count(?:="true")?>)[^<]*/, `$1${tips.length}`);
+			html = html.replace(/(<strong data-results-rate(?:="true")?>)[^<]*/, `$1${accuracy}`);
+		}
+		const matchMarkup = tips.map((tip) => renderListMatch(tip, path === "/resultados")).join("");
+		const statusPlaceholder = '<p role="status">A carregar palpites publicados…</p>';
+		if (html.includes(statusPlaceholder)) {
+			html = html.replace(statusPlaceholder, matchMarkup
+				? `<div class="seo-match-list">${matchMarkup}</div>`
+				: `<p class="seo-empty">Ainda não há ${path === "/resultados" ? "resultados confirmados" : "palpites publicados"} para esta data. Consulte novamente mais tarde.</p>`);
+		} else if (matchMarkup) {
+			html = html.replace('<div class="seo-match-list">', `<div class="seo-match-list">${matchMarkup}`);
+		}
+		html = html.replace(/<script type="module"[^>]*>\s*<\/script>/, "");
+		return c.html(html, 200, { "Cache-Control": "public, max-age=120" });
+	} catch (error) {
+		console.error(`Unable to render public tip listing for ${path}:`, error);
+		return c.text("A lista de palpites está temporariamente indisponível.", 503);
+	}
+}
+
+app.get("/hoje", renderPublicList);
+app.get("/amanha", renderPublicList);
+app.get("/resultados", renderPublicList);
+
+function matchPageTitle(home: string, away: string) {
+	let title = `Palpite ${home} vs ${away}: Análise e Prognóstico | Angola`;
+	if (title.length > 60) {
+		const shorten = (name: string) => name.length > 12 ? `${name.slice(0, 11).trimEnd()}…` : name;
+		title = `Palpite ${shorten(home)} vs ${shorten(away)}: Análise | Angola`;
+	}
+	if (title.length < 50) title += " | Hoje";
+	if (title.length < 50) title += " futebol";
+	return title;
+}
+
+function matchPageDescription(value: string) {
+	let result = value;
+	for (const suffix of [" Mais no guia.", " Confira os dados.", " Saiba mais."]) {
+		if (result.length >= 140 || result.length + suffix.length > 160) break;
+		result += suffix;
+	}
+	if (result.length > 160) return `${result.slice(0, 157)}…`;
+	return result;
+}
+
 app.get("/sitemap.xml", async (c) => {
-	const origin = new URL(c.req.url).origin;
 	try {
 		const tips = await getPublishedTips(c.env);
-		const urls = [...publicPaths, ...tips.map(tipPath)]
-			.map((path) => `\t<url><loc>${escapeXml(`${origin}${path}`)}</loc></url>`)
+		const dynamicPaths = tipPaths(tips).map(({ path }) => path);
+		const paths = [...new Set([...staticArticlePaths, ...dynamicPaths])];
+		const urls = paths
+			.map((path) => {
+				const changefreq = ["/hoje", "/amanha", "/resultados"].includes(path) ? "daily" : "weekly";
+				const priority = path === "/" ? "1.0" : ["/hoje", "/resultados"].includes(path) ? "0.9" : "0.7";
+				return `\t<url><loc>${escapeXml(`https://soccerpalpites.com${path}`)}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
+			})
 			.join("\n");
 		const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
 		return c.body(xml, 200, {
@@ -132,11 +289,66 @@ app.get("/sitemap.xml", async (c) => {
 });
 
 app.get("/robots.txt", (c) => {
-	const origin = new URL(c.req.url).origin;
-	return c.body(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${origin}/sitemap.xml\n`, 200, {
+	return c.body("User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://soccerpalpites.com/sitemap.xml\n", 200, {
 		"Content-Type": "text/plain; charset=utf-8",
 		"Cache-Control": "public, max-age=3600",
 	});
+});
+
+app.get("/palpite/:slug", async (c) => {
+	const { slug } = c.req.param();
+	if ((editorialMatches as { slug: string }[]).some((match) => match.slug === slug) || !supabaseConfig(c.env)) {
+		return c.env.ASSETS.fetch(c.req.raw);
+	}
+	try {
+		const tips = await getPublishedTips(c.env);
+		const match = tipPaths(tips).find((entry) => entry.path === `/palpite/${slug}`);
+		if (!match) return c.env.ASSETS.fetch(c.req.raw);
+		const tip = await getPublishedTip(c.env, match.tip.id);
+		if (!tip) return c.env.ASSETS.fetch(c.req.raw);
+
+		const canonicalUrl = `https://soccerpalpites.com/palpite/${slug}`;
+		const title = matchPageTitle(tip.home_team, tip.away_team);
+		const description = matchPageDescription(`Palpite de futebol para ${tip.home_team} vs ${tip.away_team}: jogos de hoje, análise do confronto, mercado e prognóstico. Consulte as cotações na casa.`);
+		const indexResponse = await c.env.ASSETS.fetch(new Request("https://soccerpalpites.com/"));
+		const indexHtml = await indexResponse.text();
+		const stylesheet = indexHtml.match(/<link[^>]+href="([^"]+\.css)"[^>]*>/)?.[1] ?? "";
+		const stylesheetTag = stylesheet ? `<link rel="stylesheet" href="${escapeHtml(stylesheet)}">` : "";
+		const outcome = tip.result === "won" ? "Acertou" : tip.result === "lost" ? "Falhou" : "Pendente";
+		const safeTitle = escapeHtml(title);
+		const safeDescription = escapeHtml(description);
+		const html = `<!doctype html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+<link rel="alternate" hreflang="pt-AO" href="${escapeHtml(canonicalUrl)}">
+<link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
+<meta name="description" content="${safeDescription}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#1b4332">
+<meta property="og:type" content="article"><meta property="og:locale" content="pt_AO">
+<meta property="og:site_name" content="Soccer-Palpites"><meta property="og:title" content="${safeTitle}">
+<meta property="og:description" content="${safeDescription}"><meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${safeTitle}">
+<meta name="twitter:description" content="${safeDescription}">
+${stylesheetTag}<title>${safeTitle}</title></head>
+<body><div class="seo-site"><header class="seo-header"><a class="seo-brand" href="/"><strong>SOCCER-PALPITES</strong><span>100% grátis</span></a><nav><a href="/hoje">Palpites de hoje</a><a href="/amanha">Amanhã</a><a href="/resultados">Resultados</a></nav></header>
+<aside class="seo-ad"><span>Anúncios Space</span><strong>Ads</strong></aside><main class="seo-main"><article class="seo-article">
+<p class="seo-breadcrumb"><a href="/">Início</a> / <a href="/hoje">Palpites de hoje</a> / ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)}</p>
+<h1>Palpite ${escapeHtml(tip.home_team)} vs ${escapeHtml(tip.away_team)} – Análise e Prognóstico</h1>
+<div class="seo-game-summary"><p><strong>Liga:</strong> ${escapeHtml(tip.league)}</p><p><strong>Data e hora:</strong> ${escapeHtml(formatDate(tip.match_date))} · ${escapeHtml(tip.kickoff.slice(0, 5))} (Angola)</p><p><strong>Palpite:</strong> ${escapeHtml(tip.pick)}</p><p><strong>Odd publicada:</strong> ${Number(tip.odds).toFixed(2)} (confirme na casa)</p></div>
+<h2>Análise do confronto</h2><p>${escapeHtml(tip.analysis ?? `Análise editorial de ${tip.home_team} vs ${tip.away_team}. Confirme escalações, contexto do jogo e informações actualizadas antes de considerar o prognóstico.`)}</p>
+<h2>Porque este palpite?</h2><p>O prognóstico considera o mercado indicado e a informação disponível na publicação. As odds e as circunstâncias do jogo podem mudar; este conteúdo não garante resultados.</p>
+<h2>Onde consultar métodos de pagamento</h2><div class="seo-related"><a href="/depositar-elephantbet">Depósitos ElephantBet</a><a href="/depositar-premierbet">Depósitos PremierBet</a><a href="/depositar-bantubet">Depósitos BantuBet</a></div>
+<h2>Resultado</h2><p>${outcome}${tip.score ? ` · ${escapeHtml(tip.score)}` : ""}</p><p><a href="/hoje">Ver palpites de hoje</a> · <a href="/resultados">Consultar resultados publicados</a></p>
+<p class="seo-disclaimer">Conteúdo apenas informativo. Não há garantia de resultado; aposte com responsabilidade e dentro dos seus limites.</p>
+</article></main><footer class="seo-footer">Soccer-Palpites · Conteúdo gratuito e informativo.</footer><nav class="seo-bottom-nav"><a class="seo-bottom-link" href="/">⌂<span>Início</span></a><a class="seo-bottom-link" href="/hoje">⚽<span>Palpites hoje</span></a><a class="seo-bottom-link" href="/amanha">▦<span>Amanhã</span></a><a class="seo-direct" href="/hoje" aria-label="Direct Link">→</a></nav></div></body></html>`;
+		return c.html(html, 200, { "Cache-Control": "public, max-age=300" });
+	} catch (error) {
+		console.error("Unable to render clean published tip page:", error);
+		return c.text("Página do palpite temporariamente indisponível.", 503);
+	}
 });
 
 app.get("/palpite/:id/:slug", async (c) => {
@@ -147,7 +359,8 @@ app.get("/palpite/:id/:slug", async (c) => {
 	try {
 		const tip = await getPublishedTip(c.env, id);
 		if (!tip) return c.text("Palpite não encontrado.", 404);
-		const canonicalPath = tipPath(tip);
+		const matchingPath = tipPaths(await getPublishedTips(c.env)).find((entry) => entry.tip.id === tip.id)?.path;
+		const canonicalPath = matchingPath ?? `/palpite/${slugify(`${tip.home_team}-vs-${tip.away_team}`)}`;
 		if (`/palpite/${id}/${slug}` !== canonicalPath) return c.redirect(canonicalPath, 301);
 
 		const origin = new URL(c.req.url).origin;

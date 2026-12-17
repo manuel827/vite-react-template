@@ -8,7 +8,7 @@ type PagesEnvironment = {
 type PagesContext = {
 	request: Request;
 	env: PagesEnvironment;
-	next(options?: { request?: Request }): Promise<Response>;
+	next(request?: RequestInfo, init?: RequestInit): Promise<Response>;
 };
 
 export async function onRequest(context: PagesContext) {
@@ -17,6 +17,8 @@ export async function onRequest(context: PagesContext) {
 		path === "/sitemap.xml" ||
 		path === "/robots.txt" ||
 		path === "/api/" ||
+		["/hoje", "/amanha", "/resultados"].includes(path) ||
+		/^\/palpite\/[^/]+\/?$/.test(path) ||
 		/^\/palpite\/[^/]+\/[^/]+\/?$/.test(path);
 
 	if (!handledByApp) return context.next();
@@ -25,10 +27,14 @@ export async function onRequest(context: PagesContext) {
 		...context.env,
 		ASSETS: {
 			fetch: (request: RequestInfo | URL, init?: RequestInit) => {
-				const assetRequest = request instanceof Request && !init
-					? request
-					: new Request(request, init);
-				return context.next({ request: assetRequest });
+				const requestUrl = typeof request === "string" ? request : "url" in request ? request.url : request.href;
+				const requestOptions = init ?? (typeof request !== "string" && "method" in request ? {
+					method: request.method,
+					headers: request.headers,
+					body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+				} : undefined);
+				const assetRequest = new Request(requestUrl, requestOptions);
+				return context.next(assetRequest);
 			},
 		},
 	});

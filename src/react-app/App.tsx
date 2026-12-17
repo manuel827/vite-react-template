@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { Tip, TipResult } from "./lib/supabase";
+import SeoSite, { getSeoPage } from "./seo-site";
 import "./app.css";
 
 type Page = "today" | "tomorrow" | "results" | "terms" | "about" | "tip" | "admin";
 type AdminSection = "today" | "tomorrow" | "results";
 
-const pageFromPath = (): Page => {
-	const path = window.location.pathname.replace(/\/$/, "");
+const pageFromPath = (pathname: string): Page => {
+	const path = pathname.replace(/\/$/, "");
 	if (path === "/palpites-de-amanha") return "tomorrow";
 	if (path === "/resultados") return "results";
 	if (path === "/termos-de-uso") return "terms";
@@ -112,6 +114,7 @@ function Footer() {
 						<a href="/">Palpites de hoje</a>
 						<a href="/palpites-de-amanha">Palpites de amanhã</a>
 						<a href="/resultados">Resultados</a>
+						<a href="/conteudo-seo.html">Guias e artigos</a>
 					</div>
 					<div className="footer-links">
 						<strong>Informações</strong>
@@ -718,7 +721,10 @@ function AdminPage() {
 }
 
 export default function App() {
-	const page = pageFromPath();
+	const { pathname } = useLocation();
+	const path = pathname.replace(/\/$/, "") || "/";
+	if (getSeoPage(path)) return <SeoSite path={path} />;
+	const page = pageFromPath(pathname);
 	if (page === "admin") return <AdminPage />;
 	if (page === "terms" || page === "about") return <InfoPage page={page} />;
 	if (page === "tip") return <TipPage />;

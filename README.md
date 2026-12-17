@@ -29,19 +29,36 @@ npm install
 npm run dev
 ```
 
-- `/` — palpites de hoje
-- `/palpites-de-amanha` — palpites de amanhã
+- `/` — página inicial com palpites e guias
+- `/hoje` — palpites de hoje e jogos publicados
+- `/amanha` — palpites de amanhã
 - `/resultados` — palpites publicados com resultado definido
+- `/guia-completo`, `/comparacao` — guias principais
+- `/criar-conta`, `/verificar-conta` — guias de conta
+- `/depositar-<casa>`, `/levantar-<casa>` — guias para ElephantBet, PremierBet e BantuBet
+- `/levantamento-recusado`, `/fichas-rapidas`, `/fichas-zone-elephant`, `/fichas-zone-premier`
+- `/metodos-pagamento`, `/unitel-money`, `/limites-depositos`, `/como-levantar`
 - `/sobre-nos` — informação sobre o site e o seu conteúdo
 - `/termos-de-uso` — termos e aviso sobre o caráter informativo do conteúdo
 - `/admin` — início de sessão e gestão de palpites
 - `/sitemap.xml` — sitemap das páginas públicas para motores de busca
 - `/robots.txt` — regras de rastreamento e localização do sitemap
-- `/palpite/:id/:slug` — página pública individual de cada palpite publicado
+- `/palpite/:slug` — página indexável por jogo; `/palpite/:id/:slug` permanece como compatibilidade do painel
+
+Os guias disponíveis em URLs limpas são páginas React pré-renderizadas no build, com conteúdo, metadados, canonical, hreflang e dados estruturados já no HTML inicial. Os artigos HTML antigos redireccionam para os novos endereços e não são incluídos no sitemap. O React Router trata a navegação no cliente e o prerender cria uma página `index.html` para cada rota indexável.
 
 No painel `/admin`, as secções **Palpites de hoje**, **Palpites de amanhã** e **Publicar resultados** separam as tarefas. O campo **Palpite** aceita várias informações em linhas separadas, até 1000 caracteres. Os palpites ficam persistidos na tabela `public.tips` do Supabase e as quebras de linha são preservadas no site. Ao publicar um palpite, ele aparece na página pública da data selecionada; rascunhos ficam visíveis apenas a administradores. Depois do jogo, abra **Publicar resultados**, escolha o jogo, defina se acertou ou falhou e informe o placar. Essa ação publica o resultado na página pública **Resultados**.
 
-Cada palpite publicado recebe automaticamente uma página individual, com HTML e metadados próprios, adicionada ao sitemap. Estas páginas não são ligadas nos cards nem na navegação normal; quem chega diretamente por uma pesquisa pode consultar o mesmo conteúdo disponível no site e seguir o link para a página principal. Não há versões diferentes para Google e visitantes. Palpites não publicados não são acessíveis publicamente.
+O ficheiro `data/palpites.json` é a fonte editorial para páginas estáticas de jogos. Adicione apenas partidas confirmadas, com slug único, análise original e dados verificados; o build gera o HTML em `/palpite/<slug>/`, actualiza `/hoje` quando a data coincide e inclui a rota no sitemap. Após o jogo, preencha `resultado` e volte a compilar. A lista começa vazia para evitar publicar confrontos, horários ou odds inventados.
+
+Os palpites geridos no painel Supabase continuam disponíveis. O sitemap do Worker inclui as páginas desses palpites e o Worker serve as páginas individuais com URL limpa `/palpite/<equipas>-vs-<equipas>`; se houver repetição do mesmo confronto, o sitemap acrescenta a data para manter slugs únicos. Palpites não publicados não são acessíveis publicamente.
+
+Para publicar um novo palpite editorial:
+
+1. Edite `data/palpites.json` e acrescente `slug`, `timeA`, `timeB`, `liga`, `dataHora` (ISO 8601), `mercado`, `odd` e `analise`. Use `resultado` quando estiver confirmado.
+2. Confirme que o slug está em minúsculas, usa hífens, é único e que os factos/horários foram verificados.
+3. Execute `npm run build`; o prerender cria a rota de jogo e actualiza o sitemap e as páginas de palpites.
+4. Publique o directório `dist` e inspeccione a página, os metadados e o sitemap antes de partilhar.
 
 Para validar a aplicação e preparar a publicação no Cloudflare Pages:
 
@@ -56,6 +73,6 @@ O `wrangler.json` contém `SUPABASE_URL` e `SUPABASE_ANON_KEY` como variáveis p
 
 Se trocar de projeto Supabase, atualize os dois valores `SUPABASE_URL` e `SUPABASE_ANON_KEY` em `wrangler.json` e publique novamente.
 
-Depois de publicar, envie `https://o-seu-dominio/sitemap.xml` no Google Search Console. O sitemap lista as páginas públicas e todos os palpites publicados; `/admin` é excluída da indexação.
+Depois de publicar, envie `https://soccerpalpites.com/sitemap.xml` no Google Search Console. O sitemap lista as páginas públicas e todos os palpites publicados; `/admin` é excluída da indexação.
 
-As páginas públicas definem título, descrição e URL canónica próprios; os jogos e clubes referidos no texto SEO são gerados apenas a partir de palpites publicados. Não adicionamos uma lista genérica de clubes ou uma meta tag `keywords`, pois palavras-chave sem relação com o conteúdo não ajudam os visitantes e podem ser tratadas como spam. Estas práticas melhoram a clareza e a indexação, mas nenhuma alteração garante a primeira posição nos resultados do Google.
+As páginas públicas definem título, descrição e URL canónica próprios; páginas de jogos são geradas apenas a partir do JSON editorial ou de palpites publicados. Não adicionamos uma lista genérica de clubes nem uma meta tag `keywords`, pois palavras-chave sem relação com o conteúdo não ajudam os visitantes e podem ser tratadas como spam. Estas práticas melhoram a clareza e a indexação, mas nenhuma alteração garante a primeira posição nos resultados do Google.
