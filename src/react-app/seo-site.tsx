@@ -514,7 +514,9 @@ function Header() {
 
 export function AdSpace() {
 	return (
-		<aside className="seo-ad" aria-label="Espaço publicitário" />
+		<aside className="seo-ad" aria-label="Espaço publicitário">
+			<script dangerouslySetInnerHTML={{ __html: "(function(s){s.dataset.zone='12217647',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))" }} />
+		</aside>
 	);
 }
 
